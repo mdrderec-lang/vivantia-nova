@@ -83,7 +83,7 @@ export function VivantiaHome() {
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
               </Link>
               <Link
-                href={`${homeBase}/#contact`}
+                href={`${homeBase}/contact`}
                 className="vn-focus inline-flex min-h-12 items-center rounded-full border border-white/35 px-6 py-3 text-sm font-semibold text-white transition-colors hover:border-(--vn-gold-light) hover:text-(--vn-gold-light)"
               >
                 {t.hero.secondaryCta}
@@ -96,7 +96,7 @@ export function VivantiaHome() {
               {t.divisions.items.map((division) => (
                 <li key={division.id}>
                   <Link
-                    href={`${homeBase}/#division-${division.id}`}
+                    href={`${homeBase}/divisions/${division.id}`}
                     className="vn-focus inline-flex min-h-10 items-center rounded-md transition-colors hover:text-(--vn-gold-light)"
                   >
                     {division.name}
@@ -212,7 +212,7 @@ export function VivantiaHome() {
                       {division.description}
                     </p>
                     <Link
-                      href={`${homeBase}/#contact`}
+                      href={`${homeBase}/contact`}
                       aria-label={t.divisions.exploreLabel(division.name)}
                       className="vn-focus mt-6 inline-flex min-h-11 items-center gap-2 self-start rounded-full text-sm font-semibold text-(--vn-gold-deep) transition-colors hover:text-(--vn-green-800)"
                     >
@@ -304,7 +304,7 @@ export function VivantiaHome() {
               {t.contact.body}
             </p>
             <Link
-              href={`${homeBase}/#contact-details`}
+              href={`${homeBase}/contact`}
               className="vn-focus mt-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-(--vn-green-950) px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-(--vn-green-800)"
             >
               {t.contact.cta}

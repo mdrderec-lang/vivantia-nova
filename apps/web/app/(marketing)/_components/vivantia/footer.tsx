@@ -13,10 +13,10 @@ export function VivantiaFooter() {
   const year = CURRENT_YEAR;
 
   const navLinks = [
-    { href: `${homeBase}/#home`, label: t.nav.home },
-    { href: `${homeBase}/#about`, label: t.nav.about },
+    { href: homeBase || '/', label: t.nav.home },
+    { href: `${homeBase}/about`, label: t.nav.about },
     { href: `${homeBase}/#divisions`, label: t.nav.divisions },
-    { href: `${homeBase}/#contact`, label: t.nav.contact },
+    { href: `${homeBase}/contact`, label: t.nav.contact },
   ];
 
   return (
@@ -58,7 +58,7 @@ export function VivantiaFooter() {
             {t.divisions.items.map((division) => (
               <li key={division.id}>
                 <Link
-                  href={`${homeBase}/#division-${division.id}`}
+                  href={`${homeBase}/divisions/${division.id}`}
                   className="vn-focus inline-flex min-h-10 items-center rounded-md text-sm text-white/80 transition-colors hover:text-white"
                 >
                   {division.name}

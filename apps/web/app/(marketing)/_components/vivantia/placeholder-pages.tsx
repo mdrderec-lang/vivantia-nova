@@ -47,7 +47,7 @@ export function VivantiaFaq() {
           </details>
         ))}
         <Link
-          href={`${homeBase}/#contact`}
+          href={`${homeBase}/contact`}
           className="vn-focus mt-10 inline-flex min-h-12 items-center rounded-full bg-(--vn-green-950) px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-(--vn-green-800)"
         >
           {t.faq.contactCta}

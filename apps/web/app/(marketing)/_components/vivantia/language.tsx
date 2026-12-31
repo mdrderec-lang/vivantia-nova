@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { content, type Locale, type VivantiaContent } from './content';
+import { alternateLocalePath } from './pages-content';
 
 const STORAGE_KEY = 'vivantia-locale';
 
@@ -59,7 +60,7 @@ export function VivantiaLanguageProvider({
     if (!routeLocale) return;
     const param = new URLSearchParams(window.location.search).get('lang');
     if ((param === 'ar' || param === 'en') && param !== routeLocale) {
-      const target = param === 'ar' ? '/ar' : '/';
+      const target = alternateLocalePath(window.location.pathname, param);
       window.location.replace(`${target}${window.location.hash}`);
     }
   }, [routeLocale]);
@@ -72,7 +73,12 @@ export function VivantiaLanguageProvider({
 
   const toggleLocale = useCallback(() => {
     if (routeLocale) {
-      const target = routeLocale === 'en' ? '/ar' : '/';
+      // Same page in the other locale: /divisions/x <-> /ar/divisions/x,
+      // /about <-> /ar/about, / <-> /ar (Phase 8 public pages).
+      const target = alternateLocalePath(
+        window.location.pathname,
+        routeLocale === 'en' ? 'ar' : 'en',
+      );
       window.location.assign(`${target}${window.location.hash}`);
       return;
     }

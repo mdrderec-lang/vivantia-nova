@@ -67,10 +67,10 @@ export function VivantiaHeader() {
   }, []);
 
   const links = [
-    { href: `${homeBase}/#home`, label: t.nav.home },
-    { href: `${homeBase}/#about`, label: t.nav.about },
+    { href: homeBase || '/', label: t.nav.home },
+    { href: `${homeBase}/about`, label: t.nav.about },
     { href: `${homeBase}/#divisions`, label: t.nav.divisions },
-    { href: `${homeBase}/#contact`, label: t.nav.contact },
+    { href: `${homeBase}/contact`, label: t.nav.contact },
   ];
 
   return (
@@ -126,7 +126,7 @@ export function VivantiaHeader() {
           </button>
 
           <Link
-            href={`${homeBase}/#contact`}
+            href={`${homeBase}/contact`}
             className="vn-focus hidden min-h-11 items-center rounded-full bg-(--vn-gold) px-5 py-2 text-sm font-semibold text-(--vn-green-950) transition-colors hover:bg-(--vn-gold-light) md:inline-flex"
           >
             {t.nav.contactUs}
@@ -169,7 +169,7 @@ export function VivantiaHeader() {
             ))}
             <li className="pt-3">
               <Link
-                href={`${homeBase}/#contact`}
+                href={`${homeBase}/contact`}
                 onClick={() => setMenuOpen(false)}
                 className="vn-focus flex min-h-11 items-center justify-center rounded-full bg-(--vn-gold) px-5 py-2 text-sm font-semibold text-(--vn-green-950)"
               >
