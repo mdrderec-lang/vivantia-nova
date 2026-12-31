@@ -73,6 +73,27 @@ const config = {
   /** We already do typechecking as a separate task in CI. Next.js 16 removed
    * the `eslint` option along with `next lint`; linting runs via the ESLint CLI. */
   typescript: { ignoreBuildErrors: true },
+  /**
+   * Phase 7 security headers (minimal, build-safe). No CSP yet: a strict
+   * policy would break Next.js inline scripts without nonce plumbing;
+   * add CSP with nonces as a separate, tested change.
+   */
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default withNextIntl(config);
@@ -82,7 +103,24 @@ function getRemotePatterns() {
   const remotePatterns = [];
 
   if (SUPABASE_URL) {
-    const hostname = new URL(SUPABASE_URL).hostname;
+    let hostname;
+
+    try {
+      hostname = new URL(SUPABASE_URL).hostname;
+    } catch {
+      // Placeholder value (e.g. REQUIRED from .env.example): skip pattern
+      // instead of crashing config load. Real URL is a deploy blocker.
+      hostname = undefined;
+    }
+
+    if (!hostname) {
+      return IS_PRODUCTION
+        ? remotePatterns
+        : [
+            { protocol: 'http', hostname: '127.0.0.1' },
+            { protocol: 'http', hostname: 'localhost' },
+          ];
+    }
 
     remotePatterns.push({
       protocol: 'https',

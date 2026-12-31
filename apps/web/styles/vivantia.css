@@ -1,0 +1,286 @@
+/*
+ * VIVANTIA NOVA brand tokens — derived from the official supplied logo:
+ * gold gradient #ffdf92 -> #ebbb66 -> #d19841 on dark green #012a1c
+ * (vivantia_nova_logo_dark_bg.svg).
+ *
+ * Palette APPROVED by the founder on 2026-12-28: green/gold from the logo.
+ * Nova Midnight #0B1728 / Arabian Sand #C4A374 from the specification are
+ * deliberately NOT used. See DELIVERY_REPORT.md.
+ */
+:root {
+  --vn-green-950: #012a1c;
+  --vn-green-900: #04382a;
+  --vn-green-800: #0a4a38;
+  --vn-gold: #d19841;
+  --vn-gold-mid: #ebbb66;
+  --vn-gold-light: #ffdf92;
+  --vn-gold-deep: #8a5f1d;
+  --vn-surface: #faf7f0;
+  --vn-surface-raised: #ffffff;
+  --vn-ink: #14201b;
+  --vn-ink-soft: #47554e;
+  --vn-border: #e4ddcd;
+  --vn-radius: 1.5rem;
+  --vn-shadow: 0 24px 60px rgb(1 42 28 / 0.16);
+  --vn-transition: 220ms ease;
+}
+
+.dark {
+  --vn-surface: #07150f;
+  --vn-surface-raised: #0b2018;
+  --vn-ink: #f4efe4;
+  --vn-ink-soft: #c3cbc4;
+  --vn-border: #234033;
+  --vn-gold-deep: #ebbb66;
+}
+
+.vn-root {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+.vn-root[lang='ar'] {
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.vn-root[lang='ar'] :where(h1, h2, h3) {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+/* Letter-spacing disconnects Arabic letterforms; neutralise tracking
+   utilities (eyebrows, labels, footer headings) in Arabic. */
+.vn-root[lang='ar'] :where(p, a, li, span, h2, h3, dt, dd) {
+  letter-spacing: 0;
+}
+
+.vn-focus:focus-visible {
+  outline: 3px solid var(--vn-gold);
+  outline-offset: 3px;
+}
+
+.vn-nav-link {
+  position: relative;
+}
+
+.vn-nav-link::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  bottom: 0.25rem;
+  height: 2px;
+  background: var(--vn-gold);
+  transform: scaleX(0);
+  transform-origin: inset-inline-start;
+  transition: transform var(--vn-transition);
+}
+
+.vn-nav-link:hover::after,
+.vn-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.vn-hero,
+.vn-vision {
+  background-image:
+    radial-gradient(
+      60rem 34rem at 85% -10%,
+      rgb(209 152 65 / 0.22),
+      transparent 60%
+    ),
+    linear-gradient(
+      135deg,
+      var(--vn-green-950),
+      var(--vn-green-900) 55%,
+      #021f15
+    );
+}
+
+[dir='rtl'] .vn-hero,
+[dir='rtl'] .vn-vision {
+  background-image:
+    radial-gradient(
+      60rem 34rem at 15% -10%,
+      rgb(209 152 65 / 0.22),
+      transparent 60%
+    ),
+    linear-gradient(
+      -135deg,
+      var(--vn-green-950),
+      var(--vn-green-900) 55%,
+      #021f15
+    );
+}
+
+.vn-hero-glow {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(70% 70% at 50% 40%, black, transparent);
+  pointer-events: none;
+}
+
+.vn-hero-card {
+  box-shadow: var(--vn-shadow);
+}
+
+.vn-card {
+  transition:
+    transform var(--vn-transition),
+    box-shadow var(--vn-transition),
+    border-color var(--vn-transition);
+}
+
+.vn-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--vn-gold) 55%, transparent);
+  box-shadow: var(--vn-shadow);
+}
+
+.vn-division-visual {
+  background-image:
+    radial-gradient(
+      18rem 10rem at 80% 0%,
+      rgb(209 152 65 / 0.28),
+      transparent 65%
+    ),
+    linear-gradient(140deg, var(--vn-green-900), var(--vn-green-950));
+}
+
+@keyframes vn-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vn-reveal {
+  animation: vn-reveal 700ms ease both;
+}
+
+html:has(.vn-root) {
+  scroll-padding-top: 5.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.vn-root) {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vn-root *,
+  .vn-root *::before,
+  .vn-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Drivers Portal (master prompt v3.0 Section 0 tokens) ───────────── */
+.vn-portal {
+  --vn-eme-950: #001a12;
+  --vn-eme-900: #00261a;
+  --vn-eme-800: #06382a;
+  --vn-eme-700: #083b2b;
+  --vn-eme-600: #0e5b43;
+  --vn-eme-500: #0b4a36;
+  --vn-gold-500: #e8b04b;
+  --vn-gold-300: #fce08a;
+  --vn-gold-700: #c98f2e;
+  font-family: var(--font-arabic), var(--font-sans), system-ui, sans-serif;
+}
+.vn-portal[lang='en'] {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+.vn-portal[lang='ar'] :where(p, a, li, span, h1, h2, h3, dt, dd, th, td, button) {
+  letter-spacing: 0;
+}
+.vn-sidebar {
+  background: linear-gradient(180deg, #00261a 0%, #06382a 35%, #04301f 70%, #001a12 100%);
+}
+.vn-identity {
+  background: rgb(0 38 26 / 0.97);
+}
+.vn-gold-ring {
+  box-shadow:
+    0 0 0 3px #00261a,
+    0 0 0 6px #e8b04b;
+}
+@media print {
+  .vn-no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .vn-print-area {
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+@media print {
+  /* Phase 2: print exactly one target (identity card OR template preview) */
+  .vn-print-suppress {
+    display: none !important;
+  }
+}
+@media print {
+  /* Phase 4: print exactly one payslip (overlay portalled to body) */
+  body.vn-printing-payslip .vn-portal {
+    display: none !important;
+  }
+  body.vn-printing-payslip .vn-payslip-overlay {
+    position: static !important;
+    overflow: visible !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+}
+
+/* Phase 6 theme preference (Settings): dark overrides for the portal's
+   light surfaces. Brand emerald/gold elements are intentionally kept. */
+.vn-portal[data-vn-theme='dark'] {
+  background: #001a12 !important;
+  color: #f8f6ee;
+}
+.vn-portal[data-vn-theme='dark'] .bg-white,
+.vn-portal[data-vn-theme='dark'] .bg-white\/95 {
+  background-color: #06382a !important;
+}
+.vn-portal[data-vn-theme='dark'] .bg-\[\#F1F5F2\],
+.vn-portal[data-vn-theme='dark'] .bg-\[\#EEF5F1\] {
+  background-color: #04301f !important;
+}
+.vn-portal[data-vn-theme='dark'] .bg-\[\#FEF8E6\] {
+  background-color: #3a2f14 !important;
+}
+.vn-portal[data-vn-theme='dark'] .text-\[\#0C1F18\],
+.vn-portal[data-vn-theme='dark'] .text-\[\#0B4A36\] {
+  color: #f8f6ee !important;
+}
+.vn-portal[data-vn-theme='dark'] .text-\[\#6B7C74\] {
+  color: #a4b3ab !important;
+}
+.vn-portal[data-vn-theme='dark'] .text-\[\#5c430f\] {
+  color: #fce08a !important;
+}
+.vn-portal[data-vn-theme='dark'] .border-\[\#E1E8E4\] {
+  border-color: #0e5b43 !important;
+}
+.vn-portal[data-vn-theme='dark'] input,
+.vn-portal[data-vn-theme='dark'] select,
+.vn-portal[data-vn-theme='dark'] textarea {
+  color: #f8f6ee;
+}

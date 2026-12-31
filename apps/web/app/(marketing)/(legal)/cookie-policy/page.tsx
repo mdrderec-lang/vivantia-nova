@@ -1,30 +1,19 @@
-import { getTranslations } from 'next-intl/server';
+import type { Metadata } from 'next';
 
-import { SitePageHeader } from '~/(marketing)/_components/site-page-header';
+import { VivantiaLegalPlaceholder } from '~/(marketing)/_components/vivantia/placeholder-pages';
+import { VivantiaShell } from '~/(marketing)/_components/vivantia/shell';
 
-export async function generateMetadata() {
-  const t = await getTranslations();
+// Placeholder only: final legal text is REQUIRED from the founder.
+export const metadata: Metadata = {
+  title: 'Cookie Policy (placeholder) — VIVANTIA NOVA',
+};
 
-  return {
-    title: t('marketing.cookiePolicy'),
-  };
-}
-
-async function CookiePolicyPage() {
-  const t = await getTranslations();
-
+function Page() {
   return (
-    <div>
-      <SitePageHeader
-        title={t(`marketing.cookiePolicy`)}
-        subtitle={t(`marketing.cookiePolicyDescription`)}
-      />
-
-      <div className={'container mx-auto py-8'}>
-        <div>Your terms of service content here</div>
-      </div>
-    </div>
+    <VivantiaShell>
+      <VivantiaLegalPlaceholder kind="cookie" />
+    </VivantiaShell>
   );
 }
 
-export default CookiePolicyPage;
+export default Page;

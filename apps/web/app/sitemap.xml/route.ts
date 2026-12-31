@@ -36,6 +36,7 @@ async function getPaths() {
 
   const paths = [
     '/',
+    '/ar',
     '/faq',
     '/cookie-policy',
     '/terms-of-service',

@@ -29,8 +29,8 @@ export const generateRootMetadata = (): Metadata => {
       description: appConfig.description,
     },
     icons: {
-      icon: '/images/favicon/favicon.ico',
-      apple: '/images/favicon/apple-touch-icon.png',
+      icon: '/brand/favicon.ico',
+      apple: '/brand/apple-touch-icon.png',
     },
   };
 };

@@ -1,4 +1,7 @@
-import { Inter as SansFont } from 'next/font/google';
+import {
+  IBM_Plex_Sans_Arabic as ArabicFont,
+  Inter as SansFont,
+} from 'next/font/google';
 
 /**
  * @sans
@@ -20,4 +23,13 @@ const sans = SansFont({
 const heading = sans;
 
 // we export these fonts into the root layout
-export { sans, heading };
+/** Arabic-capable font for the bilingual VIVANTIA NOVA homepage. */
+const arabic = ArabicFont({
+  subsets: ['arabic'],
+  variable: '--font-arabic',
+  fallback: ['system-ui', 'Arial'],
+  preload: false,
+  weight: ['300', '400', '500', '600', '700'],
+});
+
+export { sans, heading, arabic };
