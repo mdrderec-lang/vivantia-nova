@@ -11,16 +11,23 @@ import { useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { AlertTriangle, Lock, Mail, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  Lock,
+  Mail,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
 
 import {
   appendAudit,
   nowIso,
   setDemoSession,
 } from '~/lib/drivers/demo-session';
+import { DEMO_DRIVERS } from '~/lib/drivers/demo-data';
 import { ROLES, type Role } from '~/lib/drivers/permissions';
 
-import { L, P2, type Lang } from './labels';
+import { L, P2, P10, type Lang } from './labels';
 
 export function DriversLogin() {
   const router = useRouter();
@@ -28,8 +35,13 @@ export function DriversLogin() {
   const [email, setEmail] = useState('demo@vivantia-nova.example');
   const [password, setPassword] = useState('demo');
   const [role, setRole] = useState<Role>('general_manager');
+  const [driverMode, setDriverMode] = useState(false);
+  const [driverId, setDriverId] = useState(
+    DEMO_DRIVERS.find((d) => d.status === 'active')?.id ?? DEMO_DRIVERS[0]!.id,
+  );
   const t = L[lang];
   const p = P2[lang];
+  const p10 = P10[lang];
 
   const signIn = (chosen: Role) => {
     setDemoSession({
@@ -46,6 +58,29 @@ export function DriversLogin() {
       action: 'demo_login',
       detailAr: `تسجيل دخول تجريبي بدور ${P2.ar.roles[chosen]}`,
       detailEn: `Demo sign-in as ${P2.en.roles[chosen]}`,
+    });
+    router.push('/drivers');
+  };
+
+  // Phase 10: driver self-service demo sign-in (own data only).
+  const signInAsDriver = () => {
+    const driver = DEMO_DRIVERS.find((d) => d.id === driverId);
+    if (!driver) return;
+    setDemoSession({
+      demo: true,
+      role: 'driver',
+      driverId: driver.id,
+      email: email.trim() || 'demo@vivantia-nova.example',
+      signedInAt: nowIso(),
+    });
+    appendAudit({
+      actorRole: 'driver',
+      actorEmail: email.trim() || 'demo@vivantia-nova.example',
+      module: 'auth',
+      entityId: driver.id,
+      action: 'demo_driver_login',
+      detailAr: `تسجيل دخول سائق تجريبي ${driver.code} (خدمة ذاتية)`,
+      detailEn: `Demo driver sign-in ${driver.code} (self-service)`,
     });
     router.push('/drivers');
   };
@@ -127,7 +162,8 @@ export function DriversLogin() {
             className="mt-5 space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
-              signIn(role);
+              if (driverMode) signInAsDriver();
+              else signIn(role);
             }}
           >
             <label className="block text-sm font-semibold text-[#0B4A36]">
@@ -173,37 +209,89 @@ export function DriversLogin() {
                     key={r}
                     type="button"
                     data-role={r}
-                    aria-pressed={role === r}
-                    onClick={() => setRole(r)}
+                    aria-pressed={!driverMode && role === r}
+                    onClick={() => {
+                      setRole(r);
+                      setDriverMode(false);
+                    }}
                     onDoubleClick={() => signIn(r)}
                     className={`rounded-2xl border p-3 text-start ${
-                      role === r
+                      !driverMode && role === r
                         ? 'border-[#E8B04B] bg-[#00261A] text-[#F8F6EE] ring-2 ring-[#E8B04B]/60'
                         : 'border-[#E1E8E4] bg-white text-[#0C1F18] hover:bg-[#EEF5F1]'
                     }`}
                   >
                     <span className="flex items-center gap-2 font-bold">
                       <ShieldCheck
-                        className={`size-4 ${role === r ? 'text-[#E8B04B]' : 'text-[#0B4A36]'}`}
+                        className={`size-4 ${!driverMode && role === r ? 'text-[#E8B04B]' : 'text-[#0B4A36]'}`}
                         aria-hidden
                       />
                       {p.roles[r]}
                     </span>
                     <span
-                      className={`mt-1 block text-xs ${role === r ? 'text-[#A4B3AB]' : 'text-[#6B7C74]'}`}
+                      className={`mt-1 block text-xs ${!driverMode && role === r ? 'text-[#A4B3AB]' : 'text-[#6B7C74]'}`}
                     >
                       {p.roleDesc[r]}
                     </span>
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                data-role="driver"
+                aria-pressed={driverMode}
+                onClick={() => setDriverMode(true)}
+                onDoubleClick={signInAsDriver}
+                className={`mt-2 w-full rounded-2xl border p-3 text-start ${
+                  driverMode
+                    ? 'border-[#E8B04B] bg-[#00261A] text-[#F8F6EE] ring-2 ring-[#E8B04B]/60'
+                    : 'border-[#E1E8E4] bg-white text-[#0C1F18] hover:bg-[#EEF5F1]'
+                }`}
+              >
+                <span className="flex items-center gap-2 font-bold">
+                  <UserRound
+                    className={`size-4 ${driverMode ? 'text-[#E8B04B]' : 'text-[#0B4A36]'}`}
+                    aria-hidden
+                  />
+                  {p.roles.driver}
+                </span>
+                <span
+                  className={`mt-1 block text-xs ${driverMode ? 'text-[#A4B3AB]' : 'text-[#6B7C74]'}`}
+                >
+                  {p.roleDesc.driver}
+                </span>
+              </button>
+              {driverMode && (
+                <label className="mt-3 block text-sm font-semibold text-[#0B4A36]">
+                  {p10.pickDriver}
+                  <select
+                    data-testid="driver-picker"
+                    value={driverId}
+                    onChange={(e) => setDriverId(e.target.value)}
+                    className="mt-1 min-h-12 w-full rounded-xl border border-[#E1E8E4] bg-white px-3 py-3 text-sm font-bold text-[#0C1F18] outline-none focus:border-[#E8B04B] focus:ring-2 focus:ring-[#E8B04B]/50"
+                  >
+                    {DEMO_DRIVERS.filter((d) => d.status !== 'archived').map(
+                      (d) => (
+                        <option key={d.id} value={d.id}>
+                          {lang === 'ar' ? d.nameAr : d.nameEn} · {d.code}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  <span className="mt-1 block text-xs font-normal text-[#6B7C74]">
+                    {p10.driverDemoNote}
+                  </span>
+                </label>
+              )}
             </fieldset>
 
             <button
               type="submit"
               className="w-full rounded-xl bg-[#0B4A36] py-3.5 text-base font-bold text-[#F8F6EE] hover:bg-[#0E5B43]"
             >
-              {p.signInAs}: {p.roles[role]}
+              {driverMode
+                ? p10.signInAsDriver
+                : `${p.signInAs}: ${p.roles[role]}`}
             </button>
             <p className="text-center text-xs text-[#6B7C74]">
               VIVANTIA NOVA · {t.portal} · {t.demo}

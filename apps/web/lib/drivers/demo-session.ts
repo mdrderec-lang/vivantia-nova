@@ -10,11 +10,14 @@
  * RBAC enforcement here is UI-only; production must re-check every
  * permission server-side (RLS + API), per Part 10/14.
  */
-import type { Role } from './permissions';
+import type { SessionRole } from './driver-self';
 
 export interface DemoSession {
   demo: true;
-  role: Role;
+  /** Part 10 management role, or 'driver' (Phase 10 self-service). */
+  role: SessionRole;
+  /** Set only for driver self-service sessions: the one driver visible. */
+  driverId?: string;
   email: string;
   signedInAt: string;
 }
@@ -22,7 +25,7 @@ export interface DemoSession {
 export interface AuditEntry {
   id: string;
   timestamp: string;
-  actorRole: Role;
+  actorRole: SessionRole;
   actorEmail: string;
   module: string;
   entityId: string;

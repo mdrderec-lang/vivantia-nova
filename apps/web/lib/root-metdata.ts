@@ -1,4 +1,4 @@
-import { Metadata } from 'next';
+import { Metadata, Viewport } from 'next';
 
 import appConfig from '~/config/app.config';
 
@@ -32,5 +32,26 @@ export const generateRootMetadata = (): Metadata => {
       icon: '/brand/favicon.ico',
       apple: '/brand/apple-touch-icon.png',
     },
+    // Phase 10 PWA: manifest route (app/manifest.ts) + iOS install meta.
+    manifest: '/manifest.webmanifest',
+    appleWebApp: {
+      capable: true,
+      title: 'Vivantia Nova',
+      statusBarStyle: 'black-translucent',
+    },
+  };
+};
+
+/**
+ * Phase 10 PWA theme colors (viewport config; metadata themeColor is
+ * deprecated). Emerald brand in both schemes so the installed app chrome
+ * matches the portal; cream background lives in the manifest.
+ */
+export const generateRootViewport = (): Viewport => {
+  return {
+    themeColor: [
+      { media: '(prefers-color-scheme: light)', color: '#012a1c' },
+      { media: '(prefers-color-scheme: dark)', color: '#012a1c' },
+    ],
   };
 };

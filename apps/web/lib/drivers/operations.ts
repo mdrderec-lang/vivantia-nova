@@ -62,6 +62,8 @@ export interface AttendanceRecord {
   checkOut: string | null;
   /** Absence without permission → auto pending violation + deduction. */
   unexcused?: boolean;
+  /** Phase 10: row created/updated by driver self check-in/out (demo). */
+  selfService?: boolean;
 }
 
 export type ViolationType =

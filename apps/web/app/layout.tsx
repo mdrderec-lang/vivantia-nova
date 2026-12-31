@@ -7,7 +7,7 @@ import { cn } from '@kit/ui/utils';
 import { RootProviders } from '~/components/root-providers';
 import appConfig from '~/config/app.config';
 import { arabic, heading, sans } from '~/lib/fonts';
-import { generateRootMetadata } from '~/lib/root-metdata';
+import { generateRootMetadata, generateRootViewport } from '~/lib/root-metdata';
 
 import '../styles/globals.css';
 
@@ -63,3 +63,5 @@ function getClassName() {
 }
 
 export const generateMetadata = generateRootMetadata;
+
+export const generateViewport = generateRootViewport;

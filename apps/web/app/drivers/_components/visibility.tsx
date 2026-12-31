@@ -71,7 +71,9 @@ import {
   type Role,
 } from '~/lib/drivers/permissions';
 
-import { fmt, L, P2, P9, type Lang } from './labels';
+import type { DriverRequest, SessionRole } from '~/lib/drivers/driver-self';
+
+import { fmt, L, P2, P9, P10, type Lang } from './labels';
 
 const card =
   'rounded-2xl border border-[#E1E8E4] bg-white p-4 shadow-sm sm:p-5';
@@ -285,11 +287,16 @@ export function NotificationsModule({
   role,
   alerts,
   handlers,
+  driverRequests = [],
+  onResolveDriverRequest,
 }: {
   lang: Lang;
   role: Role;
   alerts: AlertWithRead[];
   handlers: AlertHandlers;
+  /** Phase 10: driver self-service requests — GM/Admin inbox only. */
+  driverRequests?: DriverRequest[];
+  onResolveDriverRequest?: (id: string) => void;
 }) {
   const t = P9[lang];
   const [severity, setSeverity] = useState<AlertSeverity | 'all'>('all');
@@ -365,6 +372,61 @@ export function NotificationsModule({
           ))}
         </ul>
       )}
+      {(role === 'admin' || role === 'general_manager') && (
+        <section className={card} data-testid="driver-requests-inbox">
+          <h3 className="text-base font-extrabold text-[#0B4A36]">
+            {P10[lang].adminRequests} ({fmt(driverRequests.length, lang)})
+          </h3>
+          <p className="mt-1 text-sm text-[#47554e]">
+            {P10[lang].adminRequestsNote}
+          </p>
+          {driverRequests.length === 0 ? (
+            <p className="mt-3 text-sm text-[#6B7C74]">
+              {P10[lang].noRequests}
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-[#E1E8E4] text-sm">
+              {driverRequests.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center gap-3 py-2.5"
+                >
+                  <span className="min-w-0 flex-1 font-semibold">
+                    {lang === 'ar' ? r.titleAr : r.titleEn} ·{' '}
+                    <span dir="ltr">{r.driverCode}</span>
+                    {r.detail && (
+                      <span className="block text-xs text-[#6B7C74]" dir="ltr">
+                        {r.detail}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                      r.status === 'open'
+                        ? 'bg-[#E8B04B] text-[#00261A]'
+                        : 'bg-[#EEF5F1] text-[#0B4A36]'
+                    }`}
+                  >
+                    {r.status === 'open'
+                      ? P10[lang].requestOpen
+                      : P10[lang].requestDone}
+                  </span>
+                  {r.status === 'open' && onResolveDriverRequest && (
+                    <button
+                      type="button"
+                      data-action={`resolve-request-${r.id}`}
+                      onClick={() => onResolveDriverRequest(r.id)}
+                      className={btnOutline}
+                    >
+                      {P10[lang].markDone}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }
@@ -390,7 +452,7 @@ export function AuditModule({
   const t = P9[lang];
   const p2 = P2[lang];
   const [query, setQuery] = useState('');
-  const [actorRole, setActorRole] = useState<Role | 'all'>('all');
+  const [actorRole, setActorRole] = useState<SessionRole | 'all'>('all');
   const [action, setAction] = useState('all');
   const [moduleName, setModuleName] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -484,7 +546,9 @@ export function AuditModule({
             data-testid="audit-filter-role"
             aria-label={t.actor}
             value={actorRole}
-            onChange={(e) => setActorRole(e.target.value as Role | 'all')}
+            onChange={(e) =>
+              setActorRole(e.target.value as SessionRole | 'all')
+            }
             className={inputCls}
           >
             <option value="all">{t.allRoles}</option>
@@ -493,6 +557,7 @@ export function AuditModule({
                 {p2.roles[r]}
               </option>
             ))}
+            <option value="driver">{p2.roles.driver}</option>
           </select>
           <select
             data-testid="audit-filter-action"

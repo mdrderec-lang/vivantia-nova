@@ -120,8 +120,22 @@ import {
   ROLES,
   type Role,
 } from '~/lib/drivers/permissions';
+import {
+  checkTransition,
+  createDriverRequest,
+  ownAlerts,
+  ownAttendance,
+  ownDriver,
+  ownRequests,
+  ownVehicle,
+  ownViolations,
+  requestsForAdmin,
+  type CheckAction,
+  type DriverRequest,
+} from '~/lib/drivers/driver-self';
 
 import { CreateDriverWizard } from './create-driver-wizard';
+import { DriverSelfService } from './driver-self';
 import { DriverProfile } from './driver-profile';
 import { fmt, L, P2, type Lang } from './labels';
 import {
@@ -153,6 +167,7 @@ const SETTINGS_STORAGE_KEY = 'vn-settings-demo-v1';
 const DOCUMENTS_STORAGE_KEY = 'vn-documents-demo-v1';
 const DRIVERS_STORAGE_KEY = 'vn-drivers-demo-v1';
 const ALERTS_READ_STORAGE_KEY = 'vn-alerts-read-demo-v1';
+const REQUESTS_STORAGE_KEY = 'vn-driver-requests-demo-v1';
 /**
  * Phase 6: every module is functional — Dashboard, Drivers, Vehicles,
  * Attendance, Payroll, Violations, Expenses, Maintenance, Platforms,
@@ -443,7 +458,9 @@ export function DriversPortal() {
   }, [finance]);
   const t = L[lang];
   const p2 = P2[lang];
-  const role: Role = session?.role ?? 'supervisor';
+  const isDriverSession = session?.role === 'driver';
+  const role: Role =
+    session && session.role !== 'driver' ? session.role : 'supervisor';
   const seeSalary = can(role, 'view_salary');
 
   // Demo-auth gate: no demo session → branded login.
@@ -473,7 +490,7 @@ export function DriversPortal() {
   };
 
   const switchRole = (next: Role) => {
-    if (!session || next === session.role) return;
+    if (!session || session.role === 'driver' || next === session.role) return;
     const updated = { ...session, role: next };
     setDemoSession(updated);
     setSessionOverride(updated);
@@ -1048,6 +1065,31 @@ export function DriversPortal() {
       // Storage full/blocked: demo continues in memory.
     }
   }, [alertReadIds]);
+  // Phase 10 driver requests (renewal / contact update): shared demo
+  // state so Admin/GM see them in Notifications; driver sees own only.
+  const [driverRequests, setDriverRequests] = useState<DriverRequest[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem(REQUESTS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as DriverRequest[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Corrupt demo state → empty inbox.
+    }
+    return [];
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        REQUESTS_STORAGE_KEY,
+        JSON.stringify(driverRequests),
+      );
+    } catch {
+      // Storage full/blocked: demo continues in memory.
+    }
+  }, [driverRequests]);
   const roleAlerts = useMemo(
     () =>
       applyReadState(
@@ -1259,6 +1301,7 @@ export function DriversPortal() {
       window.localStorage.removeItem(DOCUMENTS_STORAGE_KEY);
       window.localStorage.removeItem(DRIVERS_STORAGE_KEY);
       window.localStorage.removeItem(ALERTS_READ_STORAGE_KEY);
+      window.localStorage.removeItem(REQUESTS_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -1275,6 +1318,7 @@ export function DriversPortal() {
       supervisor: [],
       accountant: [],
     });
+    setDriverRequests([]);
     setSelectedId(null);
     audit(
       'demo_reset',
@@ -1534,6 +1578,140 @@ export function DriversPortal() {
     );
   }
 
+  /* ── Phase 10 driver self-service (own data only) ─────────────── */
+  if (isDriverSession) {
+    const me = ownDriver(drivers, session.driverId);
+    if (!me) {
+      return (
+        <div
+          dir={t.dir}
+          lang={lang}
+          data-vn-theme={resolvedTheme}
+          className="vn-portal flex min-h-screen flex-col items-center justify-center gap-4 bg-[#00261A] px-4 text-center text-[#F8F6EE]"
+        >
+          <p className="text-sm font-semibold">
+            {lang === 'ar'
+              ? 'السائق التجريبي غير موجود — سجّل الخروج واختر سائقاً آخر.'
+              : 'Demo driver not found — sign out and pick another driver.'}
+          </p>
+          <button
+            type="button"
+            onClick={signOut}
+            className="rounded-xl bg-[#E8B04B] px-4 py-3 font-extrabold text-[#00261A]"
+          >
+            {p2.signOut}
+          </button>
+        </div>
+      );
+    }
+    const myVehicle = ownVehicle(ops.vehicles, me.id);
+    const myAlerts = ownAlerts(
+      generateAlerts({
+        today: todayIso(),
+        documents,
+        vehicles: ops.vehicles,
+        drivers,
+        expenses: finance.expenses,
+        maintenance: finance.maintenance,
+        runs,
+        attendance: ops.attendance,
+      }),
+      me.id,
+      myVehicle?.id ?? null,
+    );
+    const handleCheck = (action: CheckAction) => {
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const result = checkTransition(
+        ops.attendance,
+        me.id,
+        todayIso(),
+        time,
+        action,
+      );
+      if (!result.ok) return;
+      setOps((prev) => ({
+        ...prev,
+        attendance: [
+          ...prev.attendance.filter((r) => r.id !== result.record.id),
+          result.record,
+        ],
+      }));
+      audit(
+        action === 'check_in' ? 'driver_check_in' : 'driver_check_out',
+        'attendance',
+        result.record.id,
+        `${action === 'check_in' ? 'تسجيل حضور' : 'تسجيل انصراف'} ذاتي تجريبي ${me.code} ${time}`,
+        `Demo self ${action === 'check_in' ? 'check-in' : 'check-out'} ${me.code} ${time}`,
+      );
+    };
+    const addRequest = (
+      req: DriverRequest,
+      detailAr: string,
+      detailEn: string,
+    ) => {
+      setDriverRequests((prev) => [req, ...prev]);
+      audit('driver_request_created', 'drivers', req.id, detailAr, detailEn);
+    };
+    return (
+      <DriverSelfService
+        lang={lang}
+        onLangChange={setLang}
+        theme={resolvedTheme}
+        driver={me}
+        vehicle={myVehicle}
+        attendance={ownAttendance(ops.attendance, me.id)}
+        violations={ownViolations(ops.violations, me.id)}
+        runs={runs}
+        settings={settings}
+        alerts={myAlerts}
+        requests={ownRequests(driverRequests, me.id)}
+        onCheck={handleCheck}
+        onRenewalRequest={(documentId, nameAr, nameEn) =>
+          addRequest(
+            createDriverRequest({
+              id: `req-${Date.now()}`,
+              driver: me,
+              kind: 'document_renewal',
+              documentId,
+              titleAr: `طلب تجديد: ${nameAr}`,
+              titleEn: `Renewal request: ${nameEn}`,
+              detail: '',
+              createdAt: new Date().toISOString(),
+            }),
+            `طلب تجديد مستند تجريبي من ${me.code}: ${nameAr}`,
+            `Demo document renewal request from ${me.code}: ${nameEn}`,
+          )
+        }
+        onContactRequest={(phone) =>
+          addRequest(
+            createDriverRequest({
+              id: `req-${Date.now()}`,
+              driver: me,
+              kind: 'contact_update',
+              titleAr: 'طلب تحديث رقم الجوال',
+              titleEn: 'Mobile number update request',
+              detail: phone,
+              createdAt: new Date().toISOString(),
+            }),
+            `طلب تحديث تواصل تجريبي من ${me.code} (محفوظ محلياً فقط)`,
+            `Demo contact update request from ${me.code} (stored locally only)`,
+          )
+        }
+        onPrintPayslip={() =>
+          audit(
+            'driver_payslip_printed',
+            'payroll',
+            me.id,
+            `طباعة قسيمة راتب ذاتية تجريبية ${me.code}`,
+            `Demo self-service payslip print ${me.code}`,
+          )
+        }
+        onSignOut={signOut}
+      />
+    );
+  }
+
   return (
     <div
       dir={t.dir}
@@ -1777,6 +1955,21 @@ export function DriversPortal() {
                 role={role}
                 alerts={roleAlerts}
                 handlers={alertHandlers}
+                driverRequests={requestsForAdmin(driverRequests, role)}
+                onResolveDriverRequest={(id) => {
+                  setDriverRequests((prev) =>
+                    prev.map((r) =>
+                      r.id === id ? { ...r, status: 'done' as const } : r,
+                    ),
+                  );
+                  audit(
+                    'driver_request_done',
+                    'drivers',
+                    id,
+                    `تعليم طلب سائق تجريبي كمنجز ${id}`,
+                    `Marked demo driver request done ${id}`,
+                  );
+                }}
               />
             ) : activeModule === 13 ? (
               <AuditModule

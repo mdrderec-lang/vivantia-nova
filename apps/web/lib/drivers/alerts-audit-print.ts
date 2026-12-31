@@ -34,6 +34,7 @@
  * Client-side gating is demo-only; production must re-check server-side
  * (Supabase RLS/API) before any real data is entered.
  */
+import type { SessionRole } from './driver-self';
 import type { Role } from './permissions';
 
 const MANAGEMENT: Role[] = ['admin', 'general_manager'];
@@ -540,7 +541,7 @@ export function pruneReadIds(
 export interface AuditEntryLike {
   id: string;
   timestamp: string;
-  actorRole: Role;
+  actorRole: SessionRole;
   actorEmail: string;
   module: string;
   entityId: string;
@@ -554,7 +555,7 @@ export const canViewAuditLog = (role: Role) => MANAGEMENT.includes(role);
 
 export interface AuditFilter {
   query?: string;
-  actorRole?: Role | 'all';
+  actorRole?: SessionRole | 'all';
   action?: string;
   module?: string;
   dateFrom?: string; // YYYY-MM-DD inclusive
@@ -596,7 +597,7 @@ export function filterAudit<T extends AuditEntryLike>(
 export function auditFacets(entries: AuditEntryLike[]): {
   actions: string[];
   modules: string[];
-  actorRoles: Role[];
+  actorRoles: SessionRole[];
 } {
   const uniq = <T extends string>(values: T[]) =>
     [...new Set(values)].sort((a, b) => a.localeCompare(b));
