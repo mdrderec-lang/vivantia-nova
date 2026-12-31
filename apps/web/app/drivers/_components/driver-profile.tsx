@@ -137,7 +137,6 @@ export function DriverProfile({
 
   const tabLocked = (key: ProfileTab) =>
     (key === 'timeline' && !can(role, 'view_audit_log')) ||
-    (key === 'templates' && role === 'supervisor') ||
     (key === 'expenses' && !seeSalary) ||
     (key === 'payroll' && !seeSalary);
 

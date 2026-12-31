@@ -44,6 +44,12 @@ import {
   type PayrollRun,
   type PayrollRunLine,
 } from '~/lib/drivers/payroll-runs';
+import {
+  canPrintTemplate,
+  PRINT_TEMPLATES,
+  type PrintTemplate,
+  type TemplateGroup,
+} from '~/lib/drivers/alerts-audit-print';
 import { can, maskIban, maskIqama, type Role } from '~/lib/drivers/permissions';
 import {
   completenessScore,
@@ -158,122 +164,10 @@ export function buildScores(driver: DemoDriver, extras: DriverExtras) {
   };
 }
 
-/* ── 21 printable templates (Part 12 Tab 14 / core module 12) ───────── */
-type TemplateGroup = 'vehicle' | 'gear' | 'hr' | 'operations';
-interface TemplateDef {
-  id: string;
-  group: TemplateGroup;
-  ar: string;
-  en: string;
-}
-const TEMPLATES: TemplateDef[] = [
-  {
-    id: 'car_handover',
-    group: 'vehicle',
-    ar: 'محضر تسليم سيارة',
-    en: 'Car handover',
-  },
-  {
-    id: 'car_return',
-    group: 'vehicle',
-    ar: 'محضر استلام سيارة',
-    en: 'Car return',
-  },
-  {
-    id: 'vehicle_inspection',
-    group: 'vehicle',
-    ar: 'فحص مركبة',
-    en: 'Vehicle inspection',
-  },
-  {
-    id: 'accident_report',
-    group: 'vehicle',
-    ar: 'تقرير حادث',
-    en: 'Accident report',
-  },
-  {
-    id: 'damage_report',
-    group: 'vehicle',
-    ar: 'تقرير أضرار',
-    en: 'Damage report',
-  },
-  {
-    id: 'gear_handover',
-    group: 'gear',
-    ar: 'تسليم معدات',
-    en: 'Gear handover',
-  },
-  { id: 'gear_return', group: 'gear', ar: 'استلام معدات', en: 'Gear return' },
-  {
-    id: 'equipment_loss',
-    group: 'gear',
-    ar: 'فقدان معدات',
-    en: 'Equipment loss',
-  },
-  {
-    id: 'employment_contract',
-    group: 'hr',
-    ar: 'عقد عمل',
-    en: 'Employment contract',
-  },
-  { id: 'warning_letter', group: 'hr', ar: 'خطاب إنذار', en: 'Warning letter' },
-  {
-    id: 'termination_letter',
-    group: 'hr',
-    ar: 'خطاب إنهاء',
-    en: 'Termination letter',
-  },
-  {
-    id: 'salary_certificate',
-    group: 'hr',
-    ar: 'شهادة راتب',
-    en: 'Salary certificate',
-  },
-  {
-    id: 'experience_cert',
-    group: 'hr',
-    ar: 'شهادة خبرة',
-    en: 'Experience certificate',
-  },
-  { id: 'pay_slip', group: 'hr', ar: 'قسيمة راتب', en: 'Pay slip' },
-  { id: 'leave_request', group: 'hr', ar: 'طلب إجازة', en: 'Leave request' },
-  {
-    id: 'advance_approval',
-    group: 'hr',
-    ar: 'اعتماد سلفة',
-    en: 'Advance approval',
-  },
-  {
-    id: 'maintenance_request',
-    group: 'operations',
-    ar: 'طلب صيانة',
-    en: 'Maintenance request',
-  },
-  {
-    id: 'shift_handover',
-    group: 'operations',
-    ar: 'تسليم وردية',
-    en: 'Shift handover',
-  },
-  {
-    id: 'violation_notice',
-    group: 'operations',
-    ar: 'إشعار مخالفة',
-    en: 'Violation notice',
-  },
-  {
-    id: 'receipt_voucher',
-    group: 'operations',
-    ar: 'سند قبض',
-    en: 'Receipt voucher',
-  },
-  {
-    id: 'payment_voucher',
-    group: 'operations',
-    ar: 'سند صرف',
-    en: 'Payment voucher',
-  },
-];
+/* ── 21 printable templates: single registry in
+ * lib/drivers/alerts-audit-print.ts (shared with Phase 9 print center). */
+const TEMPLATES = PRINT_TEMPLATES;
+type TemplateDef = PrintTemplate;
 
 const card = 'rounded-2xl bg-[#EEF5F1] p-4';
 const btnGold =
@@ -1652,15 +1546,12 @@ function TabContentRest({
   }
 
   if (tab === 'templates') {
-    if (role === 'supervisor') return <Restricted lang={lang} />;
+    // Phase 9 RBAC: Supervisor prints operational templates (masked),
+    // finance templates disabled; Accountant finance only; GM/Admin all.
     const selected =
       TEMPLATES.find((x) => x.id === templateId) ?? TEMPLATES[13]!;
     const docNo = `DOC-2026-${driver.code.slice(-3)}${String(TEMPLATES.indexOf(selected) + 1).padStart(2, '0')}`;
-    const canPrintTemplate = (tpl: TemplateDef) =>
-      role === 'admin' ||
-      role === 'general_manager' ||
-      (role === 'accountant' &&
-        (tpl.id === 'pay_slip' || tpl.id === 'salary_certificate'));
+    const canPrint = (tpl: TemplateDef) => canPrintTemplate(tpl, role);
     return (
       <div>
         <h3 className="vn-no-print font-bold text-[#0B4A36]">
@@ -1811,7 +1702,7 @@ function TabContentRest({
         <div className="vn-no-print mt-4 flex flex-wrap gap-2">
           <button
             type="button"
-            disabled={!canPrintTemplate(selected)}
+            disabled={!canPrint(selected)}
             className={btnGold}
             onClick={() => {
               setGenerated((prev) => ({ ...prev, [selected.id]: docNo }));
@@ -1834,7 +1725,7 @@ function TabContentRest({
           >
             <Printer className="size-4" aria-hidden /> {p.print}: {p.driverCard}
           </button>
-          {!canPrintTemplate(selected) && (
+          {!canPrint(selected) && (
             <span className="flex items-center text-xs text-[#6B7C74]">
               {p.restricted}
             </span>

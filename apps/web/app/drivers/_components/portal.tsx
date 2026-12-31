@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   BarChart3,
+  Bell,
   CalendarCheck,
   Car,
   Download,
@@ -23,7 +24,9 @@ import {
   Network,
   Receipt,
   Plus,
+  Printer,
   RotateCcw,
+  ScrollText,
   Search,
   Settings,
   ShieldAlert,
@@ -105,6 +108,12 @@ import {
   type PortalStateSnapshot,
 } from '~/lib/drivers/import-export';
 import {
+  alertsForRole,
+  applyReadState,
+  generateAlerts,
+  pruneReadIds,
+} from '~/lib/drivers/alerts-audit-print';
+import {
   can,
   isLimited,
   maskIban,
@@ -125,6 +134,12 @@ import { DashboardModule, DocumentsModule } from './overview';
 import { PayrollModule, ReportsModule } from './payroll';
 import { SettingsModule } from './settings';
 import {
+  AuditModule,
+  NotificationsBell,
+  NotificationsModule,
+  PrintCenterModule,
+} from './visibility';
+import {
   AttendanceModule,
   VehiclesModule,
   ViolationsModule,
@@ -137,12 +152,15 @@ const FINANCE_STORAGE_KEY = 'vn-finance-demo-v1';
 const SETTINGS_STORAGE_KEY = 'vn-settings-demo-v1';
 const DOCUMENTS_STORAGE_KEY = 'vn-documents-demo-v1';
 const DRIVERS_STORAGE_KEY = 'vn-drivers-demo-v1';
+const ALERTS_READ_STORAGE_KEY = 'vn-alerts-read-demo-v1';
 /**
  * Phase 6: every module is functional — Dashboard, Drivers, Vehicles,
  * Attendance, Payroll, Violations, Expenses, Maintenance, Platforms,
  * Documents, Reports, Settings. No "Soon" states remain.
  */
-const ENABLED_MODULES = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+const ENABLED_MODULES = new Set([
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+]);
 
 interface OpsState {
   vehicles: DemoVehicle[];
@@ -171,6 +189,9 @@ const MODULE_ICONS = [
   FileText,
   BarChart3,
   Settings,
+  Bell,
+  ScrollText,
+  Printer,
 ];
 
 export function payrollFor(
@@ -993,6 +1014,91 @@ export function DriversPortal() {
     [drivers, ops.vehicles, settings, customDocuments],
   );
 
+  /* ── Phase 9 notifications (derived alerts + per-role read-state) ── */
+  const [alertReadIds, setAlertReadIds] = useState<Record<Role, string[]>>(
+    () => {
+      const empty: Record<Role, string[]> = {
+        general_manager: [],
+        admin: [],
+        supervisor: [],
+        accountant: [],
+      };
+      if (typeof window === 'undefined') return empty;
+      try {
+        const raw = window.localStorage.getItem(ALERTS_READ_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<Record<Role, string[]>>;
+          for (const r of Object.keys(empty) as Role[]) {
+            if (Array.isArray(parsed[r])) empty[r] = parsed[r]!;
+          }
+        }
+      } catch {
+        // Corrupt demo state → all unread.
+      }
+      return empty;
+    },
+  );
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        ALERTS_READ_STORAGE_KEY,
+        JSON.stringify(alertReadIds),
+      );
+    } catch {
+      // Storage full/blocked: demo continues in memory.
+    }
+  }, [alertReadIds]);
+  const roleAlerts = useMemo(
+    () =>
+      applyReadState(
+        alertsForRole(
+          generateAlerts({
+            today: todayIso(),
+            documents,
+            vehicles: ops.vehicles,
+            drivers,
+            expenses: finance.expenses,
+            maintenance: finance.maintenance,
+            runs,
+            attendance: ops.attendance,
+          }),
+          role,
+        ),
+        alertReadIds[role],
+      ),
+    [documents, ops, drivers, finance, runs, role, alertReadIds],
+  );
+  // Mark-read is personal UI state (not a Part 14 business action), so it
+  // is deliberately NOT audit-logged; see alerts-audit-print.ts header.
+  const alertHandlers = {
+    onToggleRead: (id: string, read: boolean) =>
+      setAlertReadIds((prev) => ({
+        ...prev,
+        [role]: pruneReadIds(
+          read ? [...prev[role], id] : prev[role].filter((x) => x !== id),
+          roleAlerts,
+        ),
+      })),
+    onMarkAllRead: () =>
+      setAlertReadIds((prev) => ({
+        ...prev,
+        [role]: roleAlerts.map((a) => a.id),
+      })),
+    onNavigate: (moduleIndex: number, entityId?: string) => {
+      setActiveModule(moduleIndex);
+      // Deduction/absence alerts deep-link to the driver profile.
+      if (
+        entityId &&
+        drivers.some((d) => d.id === entityId) &&
+        (moduleIndex === 1 || moduleIndex === 3)
+      ) {
+        setSelectedId(entityId);
+      } else {
+        setSelectedId(null);
+      }
+    },
+  };
+
   const handleSaveSettings = (next: PortalSettings): string | null => {
     const result = saveSettings(next, role, ACTOR_LABELS[role], nowIso());
     if (!result.ok) return result.errors.join(',');
@@ -1152,6 +1258,7 @@ export function DriversPortal() {
       window.localStorage.removeItem(SETTINGS_STORAGE_KEY);
       window.localStorage.removeItem(DOCUMENTS_STORAGE_KEY);
       window.localStorage.removeItem(DRIVERS_STORAGE_KEY);
+      window.localStorage.removeItem(ALERTS_READ_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -1162,6 +1269,12 @@ export function DriversPortal() {
     setCustomDocuments([]);
     setLang(DEFAULT_SETTINGS.preferences.defaultLang);
     setDrivers(DEMO_DRIVERS);
+    setAlertReadIds({
+      general_manager: [],
+      admin: [],
+      supervisor: [],
+      accountant: [],
+    });
     setSelectedId(null);
     audit(
       'demo_reset',
@@ -1493,17 +1606,17 @@ export function DriversPortal() {
               <img
                 src="/brand/vivantia-nova-mark.png"
                 alt="VIVANTIA NOVA"
-                className="h-11 w-12 rounded-lg object-cover lg:hidden"
+                className="h-11 w-12 rounded-lg object-cover max-[480px]:hidden lg:hidden"
               />
               <div className="min-w-0">
-                <h1 className="truncate text-lg font-bold text-[#0B4A36] sm:text-xl">
+                <h1 className="text-base font-bold leading-tight text-[#0B4A36] sm:truncate sm:text-xl">
                   {selected
                     ? lang === 'ar'
                       ? selected.nameAr
                       : selected.nameEn
                     : (t.moduleNames[activeModule] ?? t.portal)}
                 </h1>
-                <p className="text-xs text-[#6B7C74]">
+                <p className="hidden text-xs text-[#6B7C74] sm:block">
                   {t.brand} · {t.demo}
                 </p>
               </div>
@@ -1524,6 +1637,12 @@ export function DriversPortal() {
                     className="w-52 rounded-xl border border-[#E1E8E4] bg-[#F1F5F2] py-2 pe-3 ps-9 text-sm outline-none focus:border-[#E8B04B] focus:ring-2 focus:ring-[#E8B04B]/50 xl:w-64"
                   />
                 </label>
+                <NotificationsBell
+                  lang={lang}
+                  role={role}
+                  alerts={roleAlerts}
+                  handlers={alertHandlers}
+                />
                 <div
                   className="flex overflow-hidden rounded-xl border border-[#0B4A36] text-sm font-bold"
                   role="group"
@@ -1651,6 +1770,34 @@ export function DriversPortal() {
                 payrollRuns={runs}
                 finance={finance}
                 settings={settings}
+              />
+            ) : activeModule === 12 ? (
+              <NotificationsModule
+                lang={lang}
+                role={role}
+                alerts={roleAlerts}
+                handlers={alertHandlers}
+              />
+            ) : activeModule === 13 ? (
+              <AuditModule
+                lang={lang}
+                role={role}
+                auditLog={auditLog}
+                onAudit={audit}
+              />
+            ) : activeModule === 14 ? (
+              <PrintCenterModule
+                lang={lang}
+                role={role}
+                drivers={drivers}
+                vehicles={ops.vehicles}
+                runs={runs}
+                finance={finance}
+                documents={documents}
+                attendance={ops.attendance}
+                violations={ops.violations}
+                settings={settings}
+                onAudit={audit}
               />
             ) : activeModule === 0 ? (
               <DashboardModule
