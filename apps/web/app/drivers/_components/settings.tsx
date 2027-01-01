@@ -50,6 +50,10 @@ import {
   type Role,
 } from '~/lib/drivers/permissions';
 
+import type { DataReadinessInput, GoLiveState } from '~/lib/drivers/go-live';
+import type { CompanySettings } from '~/lib/drivers/overview';
+
+import { GoLiveWizard } from './go-live';
 import { fmt, L, P2, P6, type Lang } from './labels';
 
 const MASK = '••••••';
@@ -122,6 +126,10 @@ export interface SettingsProps {
     detailAr: string,
     detailEn: string,
   ) => void;
+  /* Phase 11 go-live wizard + readiness (portal owns state + audit). */
+  goLive: GoLiveState;
+  onSaveGoLive: (next: GoLiveState, company: CompanySettings) => string | null;
+  goLiveData: DataReadinessInput;
 }
 
 /* Phase 7 import/export labels (inline ar/en, like the wizard). */
@@ -430,6 +438,19 @@ export function SettingsModule(props: SettingsProps) {
           {p6.settingsInvalid}
         </p>
       )}
+
+      <GoLiveWizard
+        lang={lang}
+        role={role}
+        settings={props.settings}
+        platformSettings={props.platformSettings}
+        goLive={props.goLive}
+        data={props.goLiveData}
+        onSaveSettings={props.onSave}
+        onSaveGoLive={props.onSaveGoLive}
+        onNavigate={props.onNavigate}
+        onAudit={props.onAudit}
+      />
 
       <section className={card}>
         <h3 className="mb-4 text-base font-bold text-[#0B4A36]">

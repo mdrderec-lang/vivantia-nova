@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -16,6 +16,12 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
+
+import {
+  CONTACT_CHANNEL_STORAGE_KEY,
+  parseContactChannel,
+  type ContactChannel,
+} from '~/lib/drivers/go-live';
 
 import { useVivantiaLanguage } from './language';
 import {
@@ -414,7 +420,40 @@ const inputClassName =
   'vn-focus mt-2 min-h-12 w-full rounded-xl border border-(--vn-border) bg-(--vn-surface) px-4 py-3 text-base text-(--vn-ink) placeholder:text-(--vn-ink-soft)/60';
 
 export function VivantiaContactPage() {
-  const { t } = useVivantiaLanguage();
+  const { t, locale } = useVivantiaLanguage();
+  // Phase 11: the go-live wizard (Drivers Portal → Settings) shares a
+  // configured public contact email via localStorage. When present the
+  // page labels the channel configured — but delivery still requires a
+  // connected backend, so submitting never fake-sends.
+  const channelRaw = useSyncExternalStore(
+    () => () => undefined,
+    () => {
+      try {
+        return window.localStorage.getItem(CONTACT_CHANNEL_STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const channel: ContactChannel = useMemo(
+    () => parseContactChannel(channelRaw),
+    [channelRaw],
+  );
+  const channelText =
+    locale === 'ar'
+      ? {
+          configuredTitle: 'قناة التواصل مُعدّة',
+          configuredBody: (email: string) =>
+            `بريد التواصل المُعدّ: ${email}. الإرسال الفعلي من هذا النموذج ما زال متوقفاً حتى ربط خادم الإرسال — لم يُرسل استفسارك بعد.`,
+          channelLabel: 'قناة مُعدّة (تجريبي)',
+        }
+      : {
+          configuredTitle: 'Contact channel configured',
+          configuredBody: (email: string) =>
+            `Configured contact email: ${email}. Delivery from this form is still off until the sending backend is connected — your enquiry has not been sent yet.`,
+          channelLabel: 'Configured (demo)',
+        };
   const p = usePages();
   const contact = p.contactPage;
   const [values, setValues] = useState({
@@ -584,10 +623,17 @@ export function VivantiaContactPage() {
                   className="rounded-2xl border border-dashed border-(--vn-gold-deep) bg-(--vn-surface-raised) px-5 py-4"
                 >
                   <h3 className="font-semibold tracking-tight">
-                    {contact.noticeTitle}
+                    {channel.configured && channel.email
+                      ? channelText.configuredTitle
+                      : contact.noticeTitle}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-(--vn-ink-soft)">
-                    {contact.noticeBody}
+                  <p
+                    data-testid="contact-channel-notice"
+                    className="mt-2 text-sm leading-relaxed text-(--vn-ink-soft)"
+                  >
+                    {channel.configured && channel.email
+                      ? channelText.configuredBody(channel.email)
+                      : contact.noticeBody}
                   </p>
                 </div>
               ) : null}
@@ -609,8 +655,19 @@ export function VivantiaContactPage() {
                   className="flex flex-wrap items-baseline justify-between gap-2 border-b border-(--vn-border) pb-3 last:border-0 last:pb-0"
                 >
                   <dt className="font-medium text-(--vn-ink-soft)">{label}</dt>
-                  <dd className="font-semibold text-(--vn-gold-deep)">
-                    {t.contact.required}
+                  <dd className="font-semibold break-all text-(--vn-gold-deep)">
+                    {label === t.contact.emailLabel &&
+                    channel.configured &&
+                    channel.email ? (
+                      <span data-testid="contact-channel-email" dir="ltr">
+                        {channel.email}
+                        <span className="ms-2 text-xs font-medium text-(--vn-ink-soft)">
+                          {channelText.channelLabel}
+                        </span>
+                      </span>
+                    ) : (
+                      t.contact.required
+                    )}
                   </dd>
                 </div>
               ))}

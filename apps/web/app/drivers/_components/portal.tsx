@@ -134,6 +134,18 @@ import {
   type DriverRequest,
 } from '~/lib/drivers/driver-self';
 
+import {
+  buildReadiness,
+  CONTACT_CHANNEL_STORAGE_KEY,
+  DEFAULT_GO_LIVE,
+  GO_LIVE_STORAGE_KEY,
+  sanitizeGoLive,
+  saveGoLive,
+  serializeContactChannel,
+  type GoLiveState,
+} from '~/lib/drivers/go-live';
+import type { CompanySettings } from '~/lib/drivers/overview';
+
 import { CreateDriverWizard } from './create-driver-wizard';
 import { DriverSelfService } from './driver-self';
 import { DriverProfile } from './driver-profile';
@@ -330,6 +342,44 @@ export function DriversPortal() {
       // Storage full/blocked: demo continues in memory.
     }
   }, [settings]);
+  // Phase 11 go-live wizard: own demo localStorage key. State holds NO
+  // secret values (presence booleans only; sanitizeGoLive whitelists).
+  const [goLive, setGoLive] = useState<GoLiveState>(() => {
+    if (typeof window === 'undefined') return DEFAULT_GO_LIVE;
+    try {
+      const raw = window.localStorage.getItem(GO_LIVE_STORAGE_KEY);
+      if (raw) return sanitizeGoLive(JSON.parse(raw));
+    } catch {
+      // Corrupt demo state → empty wizard (everything REQUIRED).
+    }
+    return DEFAULT_GO_LIVE;
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        GO_LIVE_STORAGE_KEY,
+        JSON.stringify(sanitizeGoLive(goLive)),
+      );
+    } catch {
+      // Storage full/blocked: demo continues in memory.
+    }
+  }, [goLive]);
+  // Phase 11 contact channel: a valid saved company email is shared with
+  // the public contact page via localStorage (email only, no secrets).
+  // Delivery stays off until a backend is connected — the contact page
+  // labels the channel configured but never fake-sends.
+  useEffect(() => {
+    try {
+      const serialized = serializeContactChannel(settings.company.email);
+      if (serialized) {
+        window.localStorage.setItem(CONTACT_CHANNEL_STORAGE_KEY, serialized);
+      } else {
+        window.localStorage.removeItem(CONTACT_CHANNEL_STORAGE_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }, [settings.company.email]);
   const [customDocuments, setCustomDocuments] = useState<CustomDocument[]>(
     () => {
       if (typeof window === 'undefined') return [];
@@ -1157,6 +1207,45 @@ export function DriversPortal() {
     return null;
   };
 
+  /* ── Phase 11 go-live wizard save (Admin/GM; audit-logged) ─────── */
+  const handleSaveGoLive = (
+    next: GoLiveState,
+    company: CompanySettings,
+  ): string | null => {
+    const result = saveGoLive(
+      next,
+      company,
+      role,
+      ACTOR_LABELS[role],
+      nowIso(),
+    );
+    if (!result.ok) return result.errors.join(',');
+    setGoLive(result.state);
+    const readiness = buildReadiness({
+      company,
+      goLive: result.state,
+      platformSettings: finance.platformSettings,
+      data: {
+        driverCount: drivers.length,
+        vehicleCount: ops.vehicles.length,
+        demoDriverCount: DEMO_DRIVERS.length,
+        demoVehicleCount: DEMO_VEHICLES.length,
+        documentsTotal: documents.length,
+        documentsComplete: documents.filter(
+          (d) => d.status === 'valid' || d.status === 'expiring',
+        ).length,
+      },
+    });
+    audit(
+      'go_live_wizard_updated',
+      'settings',
+      'go-live',
+      `تحديث معالج الإطلاق التجريبي (الجاهزية ${readiness.percent}٪؛ الإصدار ${result.state.version}؛ دون أي قيم سرية)`,
+      `Updated demo go-live wizard (readiness ${readiness.percent}%; version ${result.state.version}; no secret values)`,
+    );
+    return null;
+  };
+
   /* ── Phase 7 import/export (Admin/GM only; demo state) ─────────── */
   const handleExportState = () => {
     if (!canImportExport(role)) return;
@@ -1302,6 +1391,8 @@ export function DriversPortal() {
       window.localStorage.removeItem(DRIVERS_STORAGE_KEY);
       window.localStorage.removeItem(ALERTS_READ_STORAGE_KEY);
       window.localStorage.removeItem(REQUESTS_STORAGE_KEY);
+      window.localStorage.removeItem(GO_LIVE_STORAGE_KEY);
+      window.localStorage.removeItem(CONTACT_CHANNEL_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -1319,6 +1410,7 @@ export function DriversPortal() {
       accountant: [],
     });
     setDriverRequests([]);
+    setGoLive(DEFAULT_GO_LIVE);
     setSelectedId(null);
     audit(
       'demo_reset',
@@ -2040,6 +2132,18 @@ export function DriversPortal() {
                 onImportDrivers={handleImportDrivers}
                 onImportVehicles={handleImportVehicles}
                 onAudit={audit}
+                goLive={goLive}
+                onSaveGoLive={handleSaveGoLive}
+                goLiveData={{
+                  driverCount: drivers.length,
+                  vehicleCount: ops.vehicles.length,
+                  demoDriverCount: DEMO_DRIVERS.length,
+                  demoVehicleCount: DEMO_VEHICLES.length,
+                  documentsTotal: documents.length,
+                  documentsComplete: documents.filter(
+                    (d) => d.status === 'valid' || d.status === 'expiring',
+                  ).length,
+                }}
               />
             ) : activeModule === 4 ? (
               <PayrollModule
