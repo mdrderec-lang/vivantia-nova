@@ -30,6 +30,7 @@ import {
   Search,
   Settings,
   ShieldAlert,
+  TrendingUp,
   Users,
   Wallet,
   Wrench,
@@ -146,6 +147,7 @@ import {
 } from '~/lib/drivers/go-live';
 import type { CompanySettings } from '~/lib/drivers/overview';
 
+import { AnalyticsModule } from './analytics';
 import { CreateDriverWizard } from './create-driver-wizard';
 import { DriverSelfService } from './driver-self';
 import { DriverProfile } from './driver-profile';
@@ -186,7 +188,7 @@ const REQUESTS_STORAGE_KEY = 'vn-driver-requests-demo-v1';
  * Documents, Reports, Settings. No "Soon" states remain.
  */
 const ENABLED_MODULES = new Set([
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
 ]);
 
 interface OpsState {
@@ -219,6 +221,7 @@ const MODULE_ICONS = [
   Bell,
   ScrollText,
   Printer,
+  TrendingUp,
 ];
 
 export function payrollFor(
@@ -2081,6 +2084,19 @@ export function DriversPortal() {
                 documents={documents}
                 attendance={ops.attendance}
                 violations={ops.violations}
+                settings={settings}
+                onAudit={audit}
+              />
+            ) : activeModule === 15 ? (
+              <AnalyticsModule
+                lang={lang}
+                role={role}
+                drivers={drivers}
+                vehicles={ops.vehicles}
+                runs={runs}
+                finance={finance}
+                documents={documents}
+                attendance={ops.attendance}
                 settings={settings}
                 onAudit={audit}
               />
