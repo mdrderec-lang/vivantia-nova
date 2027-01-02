@@ -41,6 +41,8 @@ async function getPaths() {
     '/ar/about',
     '/contact',
     '/ar/contact',
+    '/careers',
+    '/ar/careers',
     '/divisions/logistics',
     '/divisions/medical',
     '/divisions/construction',

@@ -31,6 +31,7 @@ import {
   Settings,
   ShieldAlert,
   TrendingUp,
+  UserPlus,
   Users,
   Wallet,
   Wrench,
@@ -147,7 +148,14 @@ import {
 } from '~/lib/drivers/go-live';
 import type { CompanySettings } from '~/lib/drivers/overview';
 
+import {
+  convertToDriver,
+  DEMO_CANDIDATES,
+  type Candidate,
+} from '~/lib/drivers/recruitment';
+
 import { AnalyticsModule } from './analytics';
+import { RecruitmentModule } from './recruitment';
 import { CreateDriverWizard } from './create-driver-wizard';
 import { DriverSelfService } from './driver-self';
 import { DriverProfile } from './driver-profile';
@@ -182,13 +190,14 @@ const DOCUMENTS_STORAGE_KEY = 'vn-documents-demo-v1';
 const DRIVERS_STORAGE_KEY = 'vn-drivers-demo-v1';
 const ALERTS_READ_STORAGE_KEY = 'vn-alerts-read-demo-v1';
 const REQUESTS_STORAGE_KEY = 'vn-driver-requests-demo-v1';
+const RECRUITMENT_STORAGE_KEY = 'vn-recruitment-demo-v1';
 /**
  * Phase 6: every module is functional — Dashboard, Drivers, Vehicles,
  * Attendance, Payroll, Violations, Expenses, Maintenance, Platforms,
  * Documents, Reports, Settings. No "Soon" states remain.
  */
 const ENABLED_MODULES = new Set([
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 ]);
 
 interface OpsState {
@@ -222,6 +231,7 @@ const MODULE_ICONS = [
   ScrollText,
   Printer,
   TrendingUp,
+  UserPlus,
 ];
 
 export function payrollFor(
@@ -378,6 +388,7 @@ export function DriversPortal() {
         window.localStorage.setItem(CONTACT_CHANNEL_STORAGE_KEY, serialized);
       } else {
         window.localStorage.removeItem(CONTACT_CHANNEL_STORAGE_KEY);
+        window.localStorage.removeItem(RECRUITMENT_STORAGE_KEY);
       }
     } catch {
       // ignore
@@ -1143,6 +1154,30 @@ export function DriversPortal() {
       // Storage full/blocked: demo continues in memory.
     }
   }, [driverRequests]);
+  // Phase 13 recruitment pipeline: own localStorage key, demo seed.
+  const [candidates, setCandidates] = useState<Candidate[]>(() => {
+    if (typeof window === 'undefined') return DEMO_CANDIDATES;
+    try {
+      const raw = window.localStorage.getItem(RECRUITMENT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Candidate[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Corrupt demo state → seed.
+    }
+    return DEMO_CANDIDATES;
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        RECRUITMENT_STORAGE_KEY,
+        JSON.stringify(candidates),
+      );
+    } catch {
+      // Storage full/blocked: demo continues in memory.
+    }
+  }, [candidates]);
   const roleAlerts = useMemo(
     () =>
       applyReadState(
@@ -1414,6 +1449,7 @@ export function DriversPortal() {
     });
     setDriverRequests([]);
     setGoLive(DEFAULT_GO_LIVE);
+    setCandidates(DEMO_CANDIDATES);
     setSelectedId(null);
     audit(
       'demo_reset',
@@ -2098,6 +2134,72 @@ export function DriversPortal() {
                 documents={documents}
                 attendance={ops.attendance}
                 settings={settings}
+                onAudit={audit}
+              />
+            ) : activeModule === 16 ? (
+              <RecruitmentModule
+                lang={lang}
+                role={role}
+                candidates={candidates}
+                onUpdateCandidate={(candidate, action, detailAr, detailEn) => {
+                  setCandidates((prev) =>
+                    prev.map((c) => (c.id === candidate.id ? candidate : c)),
+                  );
+                  audit(
+                    action,
+                    'recruitment',
+                    candidate.id,
+                    detailAr,
+                    detailEn,
+                  );
+                }}
+                onAddCandidates={(added, detailEn) => {
+                  setCandidates((prev) => [...added, ...prev]);
+                  audit(
+                    'candidate_added',
+                    'recruitment',
+                    added.map((c) => c.id).join(','),
+                    `إضافة ${added.length} مرشح تجريبي`,
+                    detailEn,
+                  );
+                }}
+                onDeleteCandidate={(candidate) => {
+                  setCandidates((prev) =>
+                    prev.filter((c) => c.id !== candidate.id),
+                  );
+                  audit(
+                    'candidate_deleted',
+                    'recruitment',
+                    candidate.id,
+                    `حذف مرشح تجريبي ${candidate.code}`,
+                    `Deleted demo candidate ${candidate.code}`,
+                  );
+                }}
+                onConvertCandidate={(candidate) => {
+                  const result = convertToDriver(
+                    candidate,
+                    role,
+                    drivers.length,
+                    todayIso(),
+                  );
+                  if (!result.ok || !result.driver || !result.candidate) {
+                    return { ok: false, error: result.error };
+                  }
+                  setDrivers((prev) => [result.driver!, ...prev]);
+                  setCandidates((prev) =>
+                    prev.map((c) =>
+                      c.id === candidate.id ? result.candidate! : c,
+                    ),
+                  );
+                  audit(
+                    'candidate_converted_to_driver',
+                    'recruitment',
+                    candidate.id,
+                    `تحويل مرشح تجريبي ${candidate.code} إلى سائق ${result.driver.code} (غير مفعّل، حقول REQUIRED)`,
+                    `Converted demo candidate ${candidate.code} to driver ${result.driver.code} (inactive, REQUIRED fields flagged)`,
+                  );
+                  return { ok: true, driverCode: result.driver.code };
+                }}
                 onAudit={audit}
               />
             ) : activeModule === 0 ? (

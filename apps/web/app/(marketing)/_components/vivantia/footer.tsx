@@ -17,6 +17,7 @@ export function VivantiaFooter() {
     { href: `${homeBase}/about`, label: t.nav.about },
     { href: `${homeBase}/#divisions`, label: t.nav.divisions },
     { href: `${homeBase}/contact`, label: t.nav.contact },
+    { href: `${homeBase}/careers`, label: t.nav.careers },
   ];
 
   return (

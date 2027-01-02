@@ -29,6 +29,7 @@ import {
   localizedPath,
   pagesContent,
   validateEnquiry,
+  validateExpressionOfInterest,
   type DivisionId,
   type PagesContent,
 } from './pages-content';
@@ -683,6 +684,362 @@ export function VivantiaContactPage() {
               height={72}
               className="mt-8 h-16 w-16 object-contain"
             />
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+export function VivantiaCareersPage() {
+  const { t, locale } = useVivantiaLanguage();
+  const p = usePages();
+  const careers = p.careersPage;
+  // Same honest pattern as Contact (Phase 11): a configured channel is
+  // labelled, but delivery stays off until a backend is connected —
+  // submitting never fake-sends and nothing is stored.
+  const channelRaw = useSyncExternalStore(
+    () => () => undefined,
+    () => {
+      try {
+        return window.localStorage.getItem(CONTACT_CHANNEL_STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const channel: ContactChannel = useMemo(
+    () => parseContactChannel(channelRaw),
+    [channelRaw],
+  );
+  const channelText =
+    locale === 'ar'
+      ? {
+          configuredTitle: 'قناة التواصل مُعدّة',
+          configuredBody: (email: string) =>
+            `بريد التواصل المُعدّ: ${email}. الإرسال الفعلي من هذا النموذج ما زال متوقفاً حتى ربط خادم الإرسال — لم يُرسل إبداء اهتمامك بعد.`,
+          channelLabel: 'قناة مُعدّة (تجريبي)',
+        }
+      : {
+          configuredTitle: 'Contact channel configured',
+          configuredBody: (email: string) =>
+            `Configured contact email: ${email}. Delivery from this form is still off until the sending backend is connected — your expression of interest has not been sent yet.`,
+          channelLabel: 'Configured (demo)',
+        };
+  const [values, setValues] = useState({
+    name: '',
+    phone: '',
+    area: '0',
+    experience: '0',
+    licence: '',
+    message: '',
+  });
+  const [errors, setErrors] = useState<
+    ReturnType<typeof validateExpressionOfInterest>
+  >({});
+  const [showNotice, setShowNotice] = useState(false);
+
+  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextErrors = validateExpressionOfInterest(values);
+    setErrors(nextErrors);
+    setShowNotice(Object.keys(nextErrors).length === 0);
+  };
+
+  const fieldError = (key: 'name' | 'phone' | 'message') =>
+    errors[key] ? (
+      <p
+        id={`vn-careers-${key}-error`}
+        role="alert"
+        className="mt-2 text-sm font-medium text-red-700 dark:text-red-300"
+      >
+        {careers.errors[key]}
+      </p>
+    ) : null;
+
+  return (
+    <main className="flex-1">
+      <PageHero
+        eyebrow={careers.eyebrow}
+        title={careers.title}
+        body={careers.body}
+      />
+
+      <section className="bg-(--vn-surface) text-(--vn-ink)">
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div
+            role="note"
+            className="rounded-3xl border border-dashed border-(--vn-gold-deep) bg-(--vn-surface-raised) p-7"
+          >
+            <h2 className="text-lg font-semibold tracking-tight">
+              {careers.noVacanciesTitle}
+            </h2>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-(--vn-ink-soft)">
+              {careers.noVacanciesBody}
+            </p>
+          </div>
+
+          <h2 className="mt-14 text-2xl font-semibold tracking-tight sm:text-3xl">
+            {careers.areasTitle}
+          </h2>
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {careers.areas.map((area) => (
+              <article
+                key={area.title}
+                className="vn-card rounded-3xl border border-(--vn-border) bg-(--vn-surface) p-6 shadow-sm"
+              >
+                <span
+                  aria-hidden
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-(--vn-green-950) text-(--vn-gold-light)"
+                >
+                  <Users className="h-5 w-5" />
+                </span>
+                <h3 className="mt-5 text-lg font-semibold tracking-tight">
+                  {area.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-(--vn-ink-soft)">
+                  {area.description}
+                </p>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-14 grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                {careers.requirementsTitle}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-(--vn-ink-soft)">
+                {careers.requirementsBody}
+              </p>
+              <ul className="mt-5 space-y-3">
+                {careers.requirements.map((item) => (
+                  <li
+                    key={item}
+                    className="flex gap-3 rounded-2xl border border-(--vn-border) bg-(--vn-surface) px-4 py-3 text-sm leading-relaxed"
+                  >
+                    <span
+                      aria-hidden
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-(--vn-gold)"
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 text-sm leading-relaxed text-(--vn-ink-soft)">
+                {careers.requirementsNote}
+              </p>
+              <div className="mt-8 rounded-3xl border border-dashed border-(--vn-gold-deep) bg-(--vn-surface-raised) p-7">
+                <h3 className="text-base font-semibold tracking-tight">
+                  {careers.detailsTitle}
+                </h3>
+                <dl className="mt-5 space-y-4 text-sm">
+                  {[t.contact.emailLabel, t.contact.phoneLabel].map((label) => (
+                    <div
+                      key={label}
+                      className="flex flex-wrap items-baseline justify-between gap-2 border-b border-(--vn-border) pb-3 last:border-0 last:pb-0"
+                    >
+                      <dt className="font-medium text-(--vn-ink-soft)">
+                        {label}
+                      </dt>
+                      <dd className="font-semibold break-all text-(--vn-gold-deep)">
+                        {label === t.contact.emailLabel &&
+                        channel.configured &&
+                        channel.email ? (
+                          <span data-testid="careers-channel-email" dir="ltr">
+                            {channel.email}
+                            <span className="ms-2 text-xs font-medium text-(--vn-ink-soft)">
+                              {channelText.channelLabel}
+                            </span>
+                          </span>
+                        ) : (
+                          t.contact.required
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                {careers.formTitle}
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-(--vn-ink-soft)">
+                {careers.formNote}
+              </p>
+              <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6">
+                <div>
+                  <label
+                    htmlFor="vn-careers-name"
+                    className="text-sm font-semibold"
+                  >
+                    {careers.nameLabel}
+                  </label>
+                  <input
+                    id="vn-careers-name"
+                    name="name"
+                    autoComplete="name"
+                    value={values.name}
+                    onChange={(event) =>
+                      setValues({ ...values, name: event.target.value })
+                    }
+                    placeholder={careers.namePlaceholder}
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={
+                      errors.name ? 'vn-careers-name-error' : undefined
+                    }
+                    className={inputClassName}
+                  />
+                  {fieldError('name')}
+                </div>
+                <div>
+                  <label
+                    htmlFor="vn-careers-phone"
+                    className="text-sm font-semibold"
+                  >
+                    {careers.phoneLabel}
+                  </label>
+                  <input
+                    id="vn-careers-phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    dir="ltr"
+                    value={values.phone}
+                    onChange={(event) =>
+                      setValues({ ...values, phone: event.target.value })
+                    }
+                    placeholder={careers.phonePlaceholder}
+                    aria-invalid={Boolean(errors.phone)}
+                    aria-describedby={
+                      errors.phone ? 'vn-careers-phone-error' : undefined
+                    }
+                    className={`${inputClassName} text-start`}
+                  />
+                  {fieldError('phone')}
+                </div>
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="vn-careers-area"
+                      className="text-sm font-semibold"
+                    >
+                      {careers.areaLabel}
+                    </label>
+                    <select
+                      id="vn-careers-area"
+                      name="area"
+                      value={values.area}
+                      onChange={(event) =>
+                        setValues({ ...values, area: event.target.value })
+                      }
+                      className={inputClassName}
+                    >
+                      {careers.areas.map((area, index) => (
+                        <option key={area.title} value={String(index)}>
+                          {area.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="vn-careers-experience"
+                      className="text-sm font-semibold"
+                    >
+                      {careers.experienceLabel}
+                    </label>
+                    <input
+                      id="vn-careers-experience"
+                      name="experience"
+                      type="number"
+                      min={0}
+                      max={60}
+                      value={values.experience}
+                      onChange={(event) =>
+                        setValues({
+                          ...values,
+                          experience: event.target.value,
+                        })
+                      }
+                      className={inputClassName}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="vn-careers-licence"
+                    className="text-sm font-semibold"
+                  >
+                    {careers.licenceLabel}
+                  </label>
+                  <input
+                    id="vn-careers-licence"
+                    name="licence"
+                    value={values.licence}
+                    onChange={(event) =>
+                      setValues({ ...values, licence: event.target.value })
+                    }
+                    placeholder={careers.licencePlaceholder}
+                    className={inputClassName}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="vn-careers-message"
+                    className="text-sm font-semibold"
+                  >
+                    {careers.messageLabel}
+                  </label>
+                  <textarea
+                    id="vn-careers-message"
+                    name="message"
+                    rows={5}
+                    value={values.message}
+                    onChange={(event) =>
+                      setValues({ ...values, message: event.target.value })
+                    }
+                    placeholder={careers.messagePlaceholder}
+                    aria-invalid={Boolean(errors.message)}
+                    aria-describedby={
+                      errors.message ? 'vn-careers-message-error' : undefined
+                    }
+                    className={inputClassName}
+                  />
+                  {fieldError('message')}
+                </div>
+                <button
+                  type="submit"
+                  className="vn-focus inline-flex min-h-12 items-center gap-2 rounded-full bg-(--vn-green-950) px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-(--vn-green-800)"
+                >
+                  {careers.submit}
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
+                </button>
+                {showNotice ? (
+                  <div
+                    role="status"
+                    className="rounded-2xl border border-dashed border-(--vn-gold-deep) bg-(--vn-surface-raised) px-5 py-4"
+                  >
+                    <h3 className="font-semibold tracking-tight">
+                      {channel.configured && channel.email
+                        ? channelText.configuredTitle
+                        : careers.noticeTitle}
+                    </h3>
+                    <p
+                      data-testid="careers-channel-notice"
+                      className="mt-2 text-sm leading-relaxed text-(--vn-ink-soft)"
+                    >
+                      {channel.configured && channel.email
+                        ? channelText.configuredBody(channel.email)
+                        : careers.noticeBody}
+                    </p>
+                  </div>
+                ) : null}
+              </form>
+            </div>
           </div>
         </div>
       </section>

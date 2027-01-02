@@ -241,6 +241,75 @@ export const pagesContent = {
         'Thank you for preparing your enquiry. It has not been sent or stored, because verified contact details and a delivery channel are still REQUIRED from the founder. Once they are published on this page, this form will be connected.',
       detailsTitle: 'Contact details to be confirmed',
     },
+    careersPage: {
+      metaTitle: 'Careers — VIVANTIA NOVA',
+      metaDescription:
+        'Express interest in future driver and operations roles at VIVANTIA NOVA. No open vacancies, salaries, or benefits are announced on this page.',
+      eyebrow: 'Careers',
+      title: 'Express Your Interest',
+      body: 'VIVANTIA NOVA is being built across logistics, medical, construction, and contracts. This page collects expressions of interest for future driver and operations roles — it does not announce open vacancies.',
+      noVacanciesTitle: 'No open vacancies are announced here',
+      noVacanciesBody:
+        'There are no confirmed open positions, salaries, or benefits published on this page. Registering interest does not guarantee an interview or employment. Confirmed vacancies, if any, will be published here by the founder.',
+      areasTitle: 'Areas of interest',
+      areas: [
+        {
+          title: 'Delivery Driving',
+          description:
+            'Interest in future driving roles connected to delivery and logistics operations, subject to confirmed requirements.',
+        },
+        {
+          title: 'Fleet & Vehicle Operations',
+          description:
+            'Interest in future roles supporting vehicle readiness, assignment, and day-to-day fleet coordination.',
+        },
+        {
+          title: 'Operations Support',
+          description:
+            'Interest in future roles supporting scheduling, documentation, and operational follow-up.',
+        },
+        {
+          title: 'Supervision & Coordination',
+          description:
+            'Interest in future roles coordinating drivers and operational teams, subject to experience and confirmed scope.',
+        },
+      ],
+      requirementsTitle: 'General requirements checklist',
+      requirementsBody:
+        'The following are general items typically checked for driving and operations roles. They are not legal advice and do not replace official requirements:',
+      requirements: [
+        'A valid driving licence appropriate to the vehicle category, where the role requires driving.',
+        'Valid identity and residency documents (such as iqama) where applicable, kept in date.',
+        'Any sponsorship transfer, where applicable, completed through the official process under Saudi regulations.',
+        'Medical fitness checks where required by regulation or by the confirmed role requirements.',
+        'Accurate contact details so the team can reach you if a confirmed opportunity matches.',
+      ],
+      requirementsNote:
+        'Eligibility, sponsorship, and licensing are always subject to Saudi regulations and the confirmed requirements of a specific role. Nothing on this page is a promise of sponsorship, employment, salary, or benefits.',
+      formTitle: 'Register your interest',
+      formNote:
+        'This form is not connected yet. A verified delivery channel is REQUIRED from the founder, so nothing you type here is sent or stored.',
+      nameLabel: 'Full name',
+      namePlaceholder: 'Full name',
+      phoneLabel: 'Mobile number',
+      phonePlaceholder: '05xxxxxxxx',
+      areaLabel: 'Area of interest',
+      experienceLabel: 'Years of relevant experience',
+      licenceLabel: 'Driving licence type (if any)',
+      licencePlaceholder: 'e.g. Private',
+      messageLabel: 'Anything we should know?',
+      messagePlaceholder: 'Platform experience, city, availability…',
+      submit: 'Register interest',
+      errors: {
+        name: 'Please enter your name.',
+        phone: 'Please enter a valid Saudi mobile (05xxxxxxxx).',
+        message: 'Please add a short note (at least 10 characters).',
+      },
+      noticeTitle: 'Interest not sent — channel not connected yet',
+      noticeBody:
+        'Thank you for preparing your expression of interest. It has not been sent or stored, because a verified delivery channel is still REQUIRED from the founder. Once it is published on this page, this form will be connected.',
+      detailsTitle: 'Recruitment contact to be confirmed',
+    },
   },
   ar: {
     divisionPage: {
@@ -441,6 +510,75 @@ export const pagesContent = {
         'شكراً لتحضير استفسارك. لم يُرسل ولم يُحفظ، لأن بيانات التواصل الموثقة وقناة التسليم ما زالت مطلوبة (REQUIRED) من المؤسس. وبمجرد نشرها في هذه الصفحة، سيُربط هذا النموذج.',
       detailsTitle: 'بيانات التواصل بانتظار التأكيد',
     },
+    careersPage: {
+      metaTitle: 'الوظائف — فيفانتيا نوفا',
+      metaDescription:
+        'عبّر عن اهتمامك بأدوار مستقبلية في القيادة والعمليات لدى فيفانتيا نوفا. لا تُعلن في هذه الصفحة وظائف شاغرة أو رواتب أو مزايا.',
+      eyebrow: 'الوظائف',
+      title: 'عبّر عن اهتمامك',
+      body: 'تُبنى فيفانتيا نوفا في مجالات الخدمات اللوجستية والطبية والإنشاءات والعقود. تجمع هذه الصفحة إبداء الاهتمام بأدوار مستقبلية في القيادة والعمليات — ولا تعلن عن وظائف شاغرة.',
+      noVacanciesTitle: 'لا وظائف شاغرة معلنة هنا',
+      noVacanciesBody:
+        'لا توجد وظائف مفتوحة مؤكدة أو رواتب أو مزايا منشورة في هذه الصفحة. وتسجيل الاهتمام لا يضمن مقابلة أو توظيفاً. وأي وظائف مؤكدة ستُنشر هنا من المؤسس.',
+      areasTitle: 'مجالات الاهتمام',
+      areas: [
+        {
+          title: 'قيادة التوصيل',
+          description:
+            'الاهتمام بأدوار قيادة مستقبلية مرتبطة بعمليات التوصيل والخدمات اللوجستية، وفق المتطلبات المؤكدة.',
+        },
+        {
+          title: 'عمليات الأسطول والمركبات',
+          description:
+            'الاهتمام بأدوار مستقبلية تدعم جاهزية المركبات وإسنادها وتنسيق الأسطول اليومي.',
+        },
+        {
+          title: 'دعم العمليات',
+          description:
+            'الاهتمام بأدوار مستقبلية تدعم الجدولة والتوثيق والمتابعة التشغيلية.',
+        },
+        {
+          title: 'الإشراف والتنسيق',
+          description:
+            'الاهتمام بأدوار مستقبلية في تنسيق السائقين وفرق العمليات، وفق الخبرة والنطاق المؤكد.',
+        },
+      ],
+      requirementsTitle: 'قائمة المتطلبات العامة',
+      requirementsBody:
+        'فيما يلي عناصر عامة تُفحص عادة لأدوار القيادة والعمليات. وهي ليست استشارة قانونية ولا تحل محل المتطلبات الرسمية:',
+      requirements: [
+        'رخصة قيادة سارية مناسبة لفئة المركبة، حيث يتطلب الدور القيادة.',
+        'مستندات هوية وإقامة سارية (مثل الإقامة) حيثما ينطبق، مع الحفاظ على سريانها.',
+        'أي نقل كفالة، حيثما ينطبق، يُستكمل عبر الإجراء الرسمي وفق الأنظمة السعودية.',
+        'فحوصات اللياقة الطبية حيثما تتطلبها الأنظمة أو متطلبات الدور المؤكدة.',
+        'بيانات تواصل دقيقة ليتمكن الفريق من الوصول إليك إذا تطابقت فرصة مؤكدة.',
+      ],
+      requirementsNote:
+        'الأهلية والكفالة والترخيص تخضع دائماً للأنظمة السعودية ومتطلبات الدور المحدد المؤكدة. ولا يمثل أي محتوى في هذه الصفحة وعداً بكفالة أو توظيف أو راتب أو مزايا.',
+      formTitle: 'سجّل اهتمامك',
+      formNote:
+        'هذا النموذج غير متصل بعد. قناة تسليم موثقة مطلوبة (REQUIRED) من المؤسس، لذا لا يُرسل ولا يُحفظ أي شيء تكتبه هنا.',
+      nameLabel: 'الاسم الكامل',
+      namePlaceholder: 'الاسم الكامل',
+      phoneLabel: 'رقم الجوال',
+      phonePlaceholder: '05xxxxxxxx',
+      areaLabel: 'مجال الاهتمام',
+      experienceLabel: 'سنوات الخبرة ذات الصلة',
+      licenceLabel: 'نوع رخصة القيادة (إن وجدت)',
+      licencePlaceholder: 'مثال: خاصة',
+      messageLabel: 'أي شيء يجب أن نعرفه؟',
+      messagePlaceholder: 'خبرة المنصات، المدينة، التوفر…',
+      submit: 'تسجيل الاهتمام',
+      errors: {
+        name: 'يرجى إدخال اسمك.',
+        phone: 'يرجى إدخال رقم جوال سعودي صحيح (05xxxxxxxx).',
+        message: 'يرجى إضافة ملاحظة قصيرة (10 أحرف على الأقل).',
+      },
+      noticeTitle: 'لم يُرسل الاهتمام — القناة غير متصلة بعد',
+      noticeBody:
+        'شكراً لتحضير إبداء اهتمامك. لم يُرسل ولم يُحفظ، لأن قناة التسليم الموثقة ما زالت مطلوبة (REQUIRED) من المؤسس. وبمجرد نشرها في هذه الصفحة، سيُربط هذا النموذج.',
+      detailsTitle: 'بيانات تواصل التوظيف بانتظار التأكيد',
+    },
   },
 } as const;
 
@@ -457,6 +595,23 @@ export function validateEnquiry(input: {
   if (!input.name.trim()) errors.name = 'name';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim()))
     errors.email = 'email';
+  if (input.message.trim().length < 10) errors.message = 'message';
+
+  return errors;
+}
+
+/** Pure expression-of-interest validation shared by careers form + tests. */
+export function validateExpressionOfInterest(input: {
+  name: string;
+  phone: string;
+  message: string;
+}): { name?: string; phone?: string; message?: string } {
+  const errors: { name?: string; phone?: string; message?: string } = {};
+  const digits = input.phone.replace(/\D/g, '');
+  const normalized = digits.startsWith('966') ? `0${digits.slice(3)}` : digits;
+
+  if (!input.name.trim()) errors.name = 'name';
+  if (!/^05\d{8}$/.test(normalized)) errors.phone = 'phone';
   if (input.message.trim().length < 10) errors.message = 'message';
 
   return errors;

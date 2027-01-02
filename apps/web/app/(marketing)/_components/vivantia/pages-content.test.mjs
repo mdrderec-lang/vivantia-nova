@@ -12,6 +12,7 @@ import {
   localizedPath,
   pagesContent,
   validateEnquiry,
+  validateExpressionOfInterest,
 } from './pages-content.ts';
 
 test('four divisions, ids validated', () => {
@@ -38,6 +39,7 @@ test('alternate locale path round-trips every Phase 8 page', () => {
     '/',
     '/about',
     '/contact',
+    '/careers',
     ...divisionIds.map((id) => `/divisions/${id}`),
   ]) {
     const arPath = alternateLocalePath(enPath, 'ar');
@@ -96,5 +98,53 @@ test('validateEnquiry flags each invalid field only', () => {
   assert.deepEqual(
     validateEnquiry({ name: 'A', email: 'a@b', message: '0123456789' }),
     { email: 'email' },
+  );
+});
+
+test('careers content: parity, no invented vacancies/salaries/benefits', () => {
+  for (const locale of ['en', 'ar']) {
+    const careers = pagesContent[locale].careersPage;
+    assert.ok(careers.metaTitle.length > 0);
+    assert.equal(careers.areas.length, 4);
+    assert.equal(careers.requirements.length, 5);
+    assert.match(careers.formNote, /REQUIRED/);
+  }
+  assert.match(
+    pagesContent.en.careersPage.noVacanciesTitle,
+    /No open vacancies/,
+  );
+  assert.match(pagesContent.en.careersPage.noticeTitle, /not sent/);
+  assert.match(
+    pagesContent.en.careersPage.requirementsNote,
+    /subject to Saudi regulations/,
+  );
+  assert.match(
+    pagesContent.en.careersPage.requirementsNote,
+    /Nothing on this page is a promise of sponsorship, employment, salary, or benefits/,
+  );
+  const serialized = JSON.stringify(pagesContent.en.careersPage);
+  assert.doesNotMatch(serialized, /\bSAR\b|\$\s?\d|salary of/i);
+});
+
+test('validateExpressionOfInterest flags each invalid field only', () => {
+  assert.deepEqual(
+    validateExpressionOfInterest({
+      name: 'A',
+      phone: '0512345678',
+      message: '0123456789',
+    }),
+    {},
+  );
+  assert.deepEqual(
+    validateExpressionOfInterest({
+      name: 'A',
+      phone: '+966512345678',
+      message: '0123456789',
+    }),
+    {},
+  );
+  assert.deepEqual(
+    validateExpressionOfInterest({ name: ' ', phone: '123', message: 'short' }),
+    { name: 'name', phone: 'phone', message: 'message' },
   );
 });
