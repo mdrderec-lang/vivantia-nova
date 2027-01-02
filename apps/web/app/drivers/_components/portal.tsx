@@ -19,6 +19,7 @@ import {
   Car,
   Download,
   FileText,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Network,
@@ -154,7 +155,14 @@ import {
   type Candidate,
 } from '~/lib/drivers/recruitment';
 
+import {
+  billingAlerts,
+  seedBilling,
+  type BillingState,
+} from '~/lib/drivers/contracts';
+
 import { AnalyticsModule } from './analytics';
+import { ContractsModule } from './contracts';
 import { RecruitmentModule } from './recruitment';
 import { CreateDriverWizard } from './create-driver-wizard';
 import { DriverSelfService } from './driver-self';
@@ -191,13 +199,14 @@ const DRIVERS_STORAGE_KEY = 'vn-drivers-demo-v1';
 const ALERTS_READ_STORAGE_KEY = 'vn-alerts-read-demo-v1';
 const REQUESTS_STORAGE_KEY = 'vn-driver-requests-demo-v1';
 const RECRUITMENT_STORAGE_KEY = 'vn-recruitment-demo-v1';
+const BILLING_STORAGE_KEY = 'vn-billing-demo-v1';
 /**
  * Phase 6: every module is functional — Dashboard, Drivers, Vehicles,
  * Attendance, Payroll, Violations, Expenses, Maintenance, Platforms,
  * Documents, Reports, Settings. No "Soon" states remain.
  */
 const ENABLED_MODULES = new Set([
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
 ]);
 
 interface OpsState {
@@ -215,6 +224,7 @@ function seedOps(): OpsState {
 }
 
 const MODULE_ICONS = [
+  Landmark,
   LayoutDashboard,
   Users,
   Car,
@@ -232,6 +242,7 @@ const MODULE_ICONS = [
   Printer,
   TrendingUp,
   UserPlus,
+  Landmark,
 ];
 
 export function payrollFor(
@@ -388,6 +399,8 @@ export function DriversPortal() {
         window.localStorage.setItem(CONTACT_CHANNEL_STORAGE_KEY, serialized);
       } else {
         window.localStorage.removeItem(CONTACT_CHANNEL_STORAGE_KEY);
+        window.localStorage.removeItem(RECRUITMENT_STORAGE_KEY);
+        window.localStorage.removeItem(BILLING_STORAGE_KEY);
         window.localStorage.removeItem(RECRUITMENT_STORAGE_KEY);
       }
     } catch {
@@ -1178,25 +1191,68 @@ export function DriversPortal() {
       // Storage full/blocked: demo continues in memory.
     }
   }, [candidates]);
+  // Phase 14 contracts & invoicing: own localStorage key, DEMO seed with
+  // REQUIRED rates/VAT (unset until GM/Admin enters demo values).
+  const [billing, setBilling] = useState<BillingState>(() => {
+    if (typeof window === 'undefined') return seedBilling(todayIso());
+    try {
+      const raw = window.localStorage.getItem(BILLING_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as BillingState;
+        if (parsed.clients && parsed.contracts && parsed.invoices) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Corrupt demo state → seed.
+    }
+    return seedBilling(todayIso());
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(BILLING_STORAGE_KEY, JSON.stringify(billing));
+    } catch {
+      // Storage full/blocked: demo continues in memory.
+    }
+  }, [billing]);
   const roleAlerts = useMemo(
     () =>
       applyReadState(
         alertsForRole(
-          generateAlerts({
-            today: todayIso(),
-            documents,
-            vehicles: ops.vehicles,
-            drivers,
-            expenses: finance.expenses,
-            maintenance: finance.maintenance,
-            runs,
-            attendance: ops.attendance,
-          }),
+          [
+            ...generateAlerts({
+              today: todayIso(),
+              documents,
+              vehicles: ops.vehicles,
+              drivers,
+              expenses: finance.expenses,
+              maintenance: finance.maintenance,
+              runs,
+              attendance: ops.attendance,
+            }),
+            // Phase 14 billing alerts are finance-only (Supervisor and
+            // driver sessions never receive them).
+            ...billingAlerts(billing, todayIso()).map((a) => ({
+              id: a.id,
+              kind: a.kind,
+              severity: a.severity,
+              moduleIndex: 17,
+              entityId: a.entityId,
+              titleAr: a.titleAr,
+              titleEn: a.titleEn,
+              detailAr: a.detailAr,
+              detailEn: a.detailEn,
+              amountSar: a.amountSar,
+              finance: true,
+              date: a.date,
+              daysLeft: a.daysLeft,
+            })),
+          ],
           role,
         ),
         alertReadIds[role],
       ),
-    [documents, ops, drivers, finance, runs, role, alertReadIds],
+    [documents, ops, drivers, finance, runs, role, alertReadIds, billing],
   );
   // Mark-read is personal UI state (not a Part 14 business action), so it
   // is deliberately NOT audit-logged; see alerts-audit-print.ts header.
@@ -1431,6 +1487,8 @@ export function DriversPortal() {
       window.localStorage.removeItem(REQUESTS_STORAGE_KEY);
       window.localStorage.removeItem(GO_LIVE_STORAGE_KEY);
       window.localStorage.removeItem(CONTACT_CHANNEL_STORAGE_KEY);
+      window.localStorage.removeItem(RECRUITMENT_STORAGE_KEY);
+      window.localStorage.removeItem(BILLING_STORAGE_KEY);
     } catch {
       // ignore
     }
@@ -1450,6 +1508,7 @@ export function DriversPortal() {
     setDriverRequests([]);
     setGoLive(DEFAULT_GO_LIVE);
     setCandidates(DEMO_CANDIDATES);
+    setBilling(seedBilling(todayIso()));
     setSelectedId(null);
     audit(
       'demo_reset',
@@ -2199,6 +2258,18 @@ export function DriversPortal() {
                     `Converted demo candidate ${candidate.code} to driver ${result.driver.code} (inactive, REQUIRED fields flagged)`,
                   );
                   return { ok: true, driverCode: result.driver.code };
+                }}
+                onAudit={audit}
+              />
+            ) : activeModule === 17 ? (
+              <ContractsModule
+                lang={lang}
+                role={role}
+                state={billing}
+                drivers={drivers}
+                onChange={(next, action, entityId, detailAr, detailEn) => {
+                  setBilling(next);
+                  audit(action, 'contracts', entityId, detailAr, detailEn);
                 }}
                 onAudit={audit}
               />

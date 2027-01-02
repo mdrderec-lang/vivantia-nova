@@ -51,7 +51,10 @@ export type AlertKind =
   | 'deduction_pending'
   | 'expense_pending'
   | 'payroll_pending_approval'
-  | 'unexcused_absence';
+  | 'unexcused_absence'
+  | 'contract_expiring'
+  | 'invoice_overdue'
+  | 'payment_received';
 
 /** Portal module indices (portal.tsx nav order, Phase 9 appends 12–14). */
 export const MODULE_INDEX = {
@@ -70,6 +73,7 @@ export const MODULE_INDEX = {
   notifications: 12,
   audit: 13,
   print: 14,
+  contracts: 17,
 } as const;
 
 export interface PortalAlert {
